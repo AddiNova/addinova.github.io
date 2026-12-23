@@ -35,7 +35,8 @@ Start with **Part 1**. You can try the design and shopping cart without a Stripe
 2. In **Workers & Pages → addinova-preview → Settings → Builds → Production**, select `update/responsive-storefront` from **Production branch**. Some dashboards label this **Build → Branch control**. Leave **Disable builds** switched off and keep **Root directory** set to `/storefront`.
 3. Click **Save** if shown. Refresh Settings and check that the selection stayed in place. The red banner refers to the last failed attempt until a new build finishes.
 4. Check **Deployments → View build history** for a new build labelled `update/responsive-storefront`. If none appears, a new commit pushed to that branch will trigger a build. Retrying the old `main` build may repeat the same error. You do not need to edit website files or merge anything.
-5. When the review branch succeeds, resume Part 1 at step 7. If it fails, inspect the last error in the new build before making more changes.
+5. Open the new build and expand **Build settings**. Check all three values together. The branch should be `update/responsive-storefront`, the folder `/storefront` and the deploy command `npx wrangler deploy`. A log showing `npx wrangler preview` with a missing `previews` block belongs to a separate branch preview. Keep the current configuration and check the new build created after saving the branch.
+6. When the review branch succeeds, resume Part 1 at step 7. If it fails, inspect the last error in the new build before making more changes.
 
 ## Part 2 · Connect Stripe for testing
 
