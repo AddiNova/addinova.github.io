@@ -1,7 +1,7 @@
 import {products} from './catalog.js';
 import {mailLink, storage} from './ui.js';
 
-export let paymentsEnabled=false, mode='off', shippingCents=null;
+export let paymentsEnabled=false, mode='off', shippingCents=null, automaticTax=false;
 let loading;
 export function loadConfig(){
   return loading ||= (async()=>{
@@ -10,8 +10,8 @@ export function loadConfig(){
       const response=await fetch('/api/config',{cache:'no-store',signal:AbortSignal.timeout(4000)});
       if(!response.ok)return;
       const settings=await response.json();
-      if(settings.enabled===true&&['test','live'].includes(settings.mode)){
-        mode=settings.mode;paymentsEnabled=true;shippingCents=settings.shippingCents;
+      if(settings.enabled===true&&settings.mode==='test'){
+        mode=settings.mode;paymentsEnabled=true;shippingCents=settings.shippingCents;automaticTax=settings.automaticTax;
       }
     } catch { /* Fail closed. The customer can ask for a quote. */ }
   })();

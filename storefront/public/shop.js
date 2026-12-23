@@ -1,6 +1,6 @@
 import { products } from './catalog.js';
 import { icon, escapeHTML as esc } from './ui.js';
-import { pay, paymentsEnabled, shippingCents } from './pay.js';
+import { pay, paymentsEnabled, shippingCents, automaticTax } from './pay.js';
 
 const item = id => products.find(p => p.id === id);
 const money = cents => 'CA$' + (cents / 100).toFixed(2);
@@ -284,12 +284,12 @@ function cart(review) {
       <aside class="shop-summary"><h2>Order summary</h2>
         <div class="shop-row"><span>Delivery</span><strong>${shipping}</strong></div>
         <p>${physical ? (paymentsEnabled ? 'Printed items ship together within Canada. ' : 'Printed items ship together. ') : ''}${digital ? 'Digital designs are delivered by email.' : ''}</p>
-        <div class="shop-row"><span>Tax</span><strong>${paymentsEnabled ? 'At checkout' : 'To be confirmed'}</strong></div>
+        <div class="shop-row"><span>Tax</span><strong>${paymentsEnabled ? (automaticTax ? 'At checkout' : 'No tax in this test') : 'To be confirmed'}</strong></div>
         <div class="shop-row shop-subtotal" aria-live="polite"><b>Subtotal</b><strong>${money(subtotal)}</strong></div>
         <div class="shop-note">${!review ? 'Check the colours and quantities before you continue.' : paymentsEnabled ?
-          'You’ll enter your details and see the final total on Stripe before you pay.' :
+          'Use test details only. You’ll see the simulated total on Stripe. No charge or shipment will be made.' :
           'Your email app will open with this order. Send the request for availability and a final price. No payment will be taken.'}</div>
-        ${review ? `<button class="btn" id="shop-pay" type="button">${paymentsEnabled ? 'Continue to secure checkout' : 'Request an order by email'}</button>
+        ${review ? `<button class="btn" id="shop-pay" type="button">${paymentsEnabled ? 'Continue to Stripe test checkout' : 'Request an order by email'}</button>
             <div id="pay-status" role="status"></div>
             <a class="btn secondary" href="#/cart">Back to cart</a>` : '<a class="btn" href="#/checkout">Review order</a>'}
         <a class="btn secondary" href="#/shop">Continue shopping</a>

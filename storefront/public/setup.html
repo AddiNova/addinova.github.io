@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en-CA">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Preview checklist • AddiNova</title>
+<link rel="icon" type="image/svg+xml" href="/assets/art/mark.svg">
+<link rel="stylesheet" href="/fonts.css">
+<link rel="stylesheet" href="/base.css">
+<style>
+main {width:min(700px,100% - 32px);margin:clamp(24px,6vh,72px) auto}
+header,section,.row {display:flex;align-items:center;gap:16px}
+header {justify-content:space-between;flex-wrap:wrap;margin-bottom:36px}
+header small{font:700 .9rem var(--sans);background:#ffebcd;padding:8px 14px;border-radius:60px}
+h1 {margin:0 0 24px}
+h2 {font:700 1.2rem/1.3 var(--sans);margin-bottom:6px}
+section {align-items:flex-start;margin:14px 0}
+section>div {min-width:0;flex:1}
+p {font-size:.96rem;color:var(--muted)}
+.num {border-radius:50%;width:34px;height:34px;display:grid;place-items:center;background:#e9e1ff;color:var(--purple);font:700 1.1rem var(--sans)}
+section:nth-of-type(2) .num {background:#ffe3eb;color:#963656}
+section:nth-of-type(3) .num {background:#d6f7ef;color:var(--teal)}
+.row {margin-top:14px;flex-wrap:wrap;gap:10px}
+.btn {font-size:.92rem;min-height:44px;padding:10px 18px}
+code {display:block;font:600 .95rem/1.5 var(--sans);background:#eff6ff;color:#2e4077;border-radius:12px;padding:12px;margin-top:12px;overflow-wrap:anywhere;user-select:all}
+#message {font-size:.85rem;color:var(--teal)}
+@media(max-width:480px){section.panel{display:block}.num{margin-bottom:12px}.head-logo{font-size:24px}header small{font-size:.78rem}}
+</style>
+</head>
+<body>
+<main>
+<header><a class="head-logo" href="/" aria-label="AddiNova preview home"><img src="/assets/art/mark.svg" alt="" width="37" height="34"><span id="wordmark">AddiNova</span></a><small>Preview only</small></header>
+<h1>Test your <em>checkout.</em></h1>
+<section class="panel">
+  <span class="num">1</span>
+  <div><h2 id="state" role="status">Checking payment settings…</h2>
+  <p id="detail">This preview can’t accept real payments.</p>
+  <div class="row"><button type="button" class="btn secondary" id="refresh">Check again</button><a class="btn secondary" href="/">View website</a></div></div>
+</section>
+<section class="panel">
+  <span class="num">2</span>
+  <div><h2>Stripe webhook address</h2>
+  <p>Copy this address into your Stripe sandbox so it can tell the store when a test payment succeeds. Enter secrets only in your Cloudflare dashboard.</p>
+  <code id="endpoint">Open this page at the preview’s workers.dev address.</code>
+  <div class="row"><button type="button" class="btn" id="copy" hidden>Copy address</button><span id="message" role="status"></span></div></div>
+</section>
+<section class="panel">
+  <span class="num">3</span>
+  <div><h2>Try a test order</h2>
+  <p>After enabling test checkout, add two mini ribbed planters and one cordless lamp STL file. Use Stripe’s test card with the number 4242 repeated four times, a future expiry and any three-digit CVC. Use fictional details only.</p>
+  <div class="row"><a href="/#/product?id=planter" class="btn secondary">View planter</a><a href="/#/product?id=lamp-stl" class="btn secondary">View lamp STL</a></div></div>
+</section>
+</main>
+<script type="module" src="/setup.js"></script>
+</body>
+</html>

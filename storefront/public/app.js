@@ -61,7 +61,7 @@ function render(){
  if(isShop)bindShop(view,params);
  if(!isShop&&!aboutView&&view!=='home')bindService(view,params);
  badge();
- if(mode==='test'&&['cart','checkout','receipt'].includes(view))main.insertAdjacentHTML('afterbegin','<div class="test-label">Stripe test mode · Payments are simulated</div>');
+ if(mode==='test'&&['cart','checkout','orders','receipt'].includes(view))main.insertAdjacentHTML('afterbegin','<div class="test-label">Stripe test mode · Payments are simulated</div>');
  const id=params.get('section');
  main.focus({preventScroll:true});
  window.scrollTo(0,0);

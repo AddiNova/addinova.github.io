@@ -1,52 +1,98 @@
-# AddiNova checkout and launch guide
+# Preview AddiNova without changing addinova.ca
 
-**Checkout starts off.** Customers can prepare an email request without being charged. When you enable Stripe, customers review their cart and then pay on Stripe’s own checkout page. Stripe sends payouts to the bank account you select in Stripe.
+Start with **Part 1**. You can try the design and shopping cart without a Stripe account. Parts 2 and 3 let you simulate a purchase. You can do all of this in a browser.
 
-Keep the source in GitHub. Run the store on a server such as Render. [GitHub Pages rules](https://docs.github.com/en/pages/getting-started-with-github-pages/github-pages-limits) exclude running an online store. The existing homepage and domain stay in place while you test.
+**Leave GoDaddy alone.** Keep your current domain, nameservers, DNS records, email and GitHub Pages settings. Skip any prompt to add or transfer a domain. Do not merge the review branch. No bank or credit card information is needed for these steps.
 
-## 1. Open a hosted preview
+## Part 1 · Open the website on a separate test address
 
-1. Once the update branch is on GitHub, sign in to [Render](https://dashboard.render.com/). Choose **New → Blueprint** and connect only the AddiNova repository.
-2. Select the update branch, `update/responsive-storefront`. Leave the Blueprint path as `render.yaml`. The file selects the `storefront` folder and Node 24. It requests one **paid** web service with a 1 GB persistent disk. Review the cost before choosing **Deploy Blueprint**.
-3. In the Blueprint settings, turn **Auto Sync** to **No**. The service already has automatic code deployments disabled. Use **Manual Deploy → Deploy a specific commit** for reviewed upgrades.
-4. Open the assigned HTTPS address ending in `.onrender.com`. This preview is public. Leave your domain settings alone. Visit `/api/config` at the preview address and confirm the mode reads `off`.
+1. Sign in to [Cloudflare](https://dash.cloudflare.com/) or [create a free account](https://dash.cloudflare.com/sign-up). Choose the free Workers plan. If Cloudflare asks for a domain, go straight to [Workers & Pages](https://dash.cloudflare.com/?to=/:account/workers-and-pages).
+2. Choose **Create application → GitHub** or **Import a repository**. Use the Workers option. If prompted for a `workers.dev` subdomain, pick an available short name such as `addinova-lab`. This name is independent of GoDaddy.
+3. Connect the GitHub account that can access AddiNova. Under **Only select repositories**, allow **AddiNova/addinova.github.io**. Choose that repository in Cloudflare.
+4. Open the project settings and expand **Advanced settings** if necessary. Set the following values before deploying. Copy the deploy command into the dashboard field. There is no terminal step.
 
-[Render Blueprints](https://render.com/docs/infrastructure-as-code) · [Manual deployments](https://render.com/docs/deploys) · [Persistent disks](https://render.com/docs/disks)
+| Cloudflare field | What to enter |
+| --- | --- |
+| Worker or project name | `addinova-preview` |
+| Git branch or production branch | `update/responsive-storefront` |
+| Root directory | `storefront` |
+| Build command | Leave blank |
+| Deploy command | `npx wrangler deploy` |
+| Builds for other branches | Turn off if offered |
+| Build variables and secrets | Leave empty |
 
-## 2. Try payments without moving money
+5. Check the branch and folder. **Production branch** here means the source for this one test Worker. It does not change GitHub’s default branch. If you see only `main`, a request to merge a configuration change, or a paid upgrade, pause and check the troubleshooting section below.
+6. Select **Save and Deploy** or **Deploy**. The configuration requests a separate D1 database with the binding name `DB`. Cloudflare should create it automatically. You do not need to run database commands. The first test checkout creates the orders table.
+7. Open **Visit** or find the address in **Settings → Domains & Routes**. The preview address looks like `https://addinova-preview.YOUR-SUBDOMAIN.workers.dev`. Use your actual address. This preview is public to people who have the link. The site asks search engines to skip it.
+8. Open a second tab. Add `/setup` directly after `.workers.dev`, replacing anything after the host, including a possible `/#/home`. You should see **Payments are off**. Bookmark this tab.
 
-1. Sign in to [Stripe](https://dashboard.stripe.com/) and [enable two-factor authentication](https://docs.stripe.com/get-started/account/activate). Select a [sandbox](https://docs.stripe.com/testing-us) using the account switcher.
-2. In [Workbench → Webhooks](https://dashboard.stripe.com/webhooks), add a destination for your own account. Choose a webhook endpoint with **snapshot events**. Use your preview address followed by `/api/webhook`. Select these four events.
+**You can stop here.** Try the design on your phone and computer. Add two products, continue shopping and change the quantities. A request by email opens a draft. Close the draft to avoid sending anything. If you share a screenshot for help, show only the error or public preview address and hide personal details and keys.
+
+## Part 2 · Connect Stripe for testing
+
+### A. Give Stripe the preview address
+
+1. In a new tab, sign in to [Stripe](https://dashboard.stripe.com/). Use the account picker to select or create a separate [sandbox](https://dashboard.stripe.com/sandboxes) for AddiNova. Confirm the sandbox name before each change. Enable two-factor authentication for the account.
+2. Go to the preview’s **/setup** page and select **Copy address**. This copies a public address ending in `/api/webhook`. Stripe sends confirmation there after a test payment.
+3. In that same Stripe sandbox, open **Workbench → [Webhooks](https://dashboard.stripe.com/webhooks) → Create an event destination**. Choose **Your account**. Select **Snapshot** if asked for a format. Keep the default current API version. Search for and select these four events.
 
    - `checkout.session.completed`
    - `checkout.session.expired`
    - `checkout.session.async_payment_succeeded`
    - `checkout.session.async_payment_failed`
 
-3. In the Render service, open **Environment**. Add the following settings together and save and deploy. Enter sensitive values directly in Render. Keep keys out of chat, email, source files, screenshots and GitHub. Prefer a [restricted API key](https://docs.stripe.com/keys-best-practices) with only the permissions needed to create Checkout Sessions.
+4. Choose **Continue → Webhook endpoint → Continue**. Paste the copied address in **Endpoint URL**. Name the destination `AddiNova preview` if asked. Save it and keep the page open.
 
-| Render setting | Sandbox value |
+### B. Put two secrets in Cloudflare
+
+Open **Cloudflare → Workers & Pages → addinova-preview → Settings → Variables and Secrets → Add**. Use the Worker's runtime settings. The Build settings are a different section.
+
+Copy each secret directly from Stripe into Cloudflare. Never paste keys into chat, GitHub, email, the preview page or a screenshot. Use **Add variable** between entries or save them one at a time. Add the last row only after the other two.
+
+| Variable name | Type | What to enter |
+| --- | --- | --- |
+| `STRIPE_WEBHOOK_SECRET` | Secret | In the new Stripe destination, reveal and copy the **Signing secret** beginning with `whsec_`. |
+| `STRIPE_SECRET_KEY` | Secret | In the same sandbox, open [API keys](https://dashboard.stripe.com/apikeys). Use a restricted sandbox key beginning with `rk_test_` with permission to create Checkout Sessions, or the sandbox secret key beginning with `sk_test_`. |
+| `PAYMENT_MODE` | Text | `test` in lowercase |
+
+Choose **Deploy** for the preview Worker. A publishable key beginning with `pk_` will not work here. Never use a live key. The code rejects live mode.
+
+Return to **/setup** and select **Check again**. You should see **Stripe test mode**. Refresh the shop tab so it picks up the new settings. This label confirms the settings look right. The test order below verifies the connection.
+
+## Part 3 · Try a complete test purchase
+
+1. In one browser, add **two Mini ribbed planters** and **one Cordless lamp STL**. Use **Continue shopping** between items. The preview uses the sample planter discount and one simulated Canadian shipping fee.
+
+| Item | Expected CAD |
+| --- | ---: |
+| 2 × CA$19.96 | $39.92 |
+| 1 × CA$12.95 | $12.95 |
+| Subtotal | $52.87 |
+| Simulated shipping | $7.50 |
+| **Total on Stripe with test tax off** | **$60.37** |
+
+2. Select **Review order → Continue to Stripe test checkout**. Use Stripe’s back link once and check that both products are still in the cart. Return to Stripe through the review page.
+3. Confirm Stripe shows a test or sandbox checkout. Choose **Card**. Use fictional contact and shipping details, a Canadian address for physical goods and the [Stripe test card](https://docs.stripe.com/testing) `4242 4242 4242 4242` with a future expiration date and any three-digit CVC. Never use a real card.
+4. Complete the simulated payment. In the original browser, wait for **Test payment confirmed**. The matching cart should clear. Look for the same amount in Stripe’s sandbox payments and a successful delivery (HTTP 200) for the completed event under the sandbox webhook. No money moves and nothing should ship.
+5. Try the STL file alone. It should total **CA$12.95**, with no shipping fee.
+
+To pause checkout, set `PAYMENT_MODE` to `off` in Cloudflare and deploy the preview settings. Refresh the store. Test orders stay in the test database. Disabling the mode also pauses receipt checks and webhook processing, so finish testing pending events first.
+
+## If something looks different
+
+| What you see | What to check |
 | --- | --- |
-| `SITE_URL` | Your exact HTTPS preview address, without a trailing slash |
-| `PAYMENT_MODE` | `test` |
-| `STRIPE_SECRET_KEY` | Secret or restricted key from [sandbox API keys](https://dashboard.stripe.com/apikeys) |
-| `STRIPE_WEBHOOK_SECRET` | The signing secret beginning with `whsec_` from the new sandbox endpoint |
-| `SHIPPING_CENTS` | A trial flat fee, for example `750` for CA$7.50 per physical order |
-| `TAX_MODE` | `none` for a no-tax simulation or `stripe` to test configured Stripe Tax |
+| Cloudflare wants nameservers, a custom domain or payment | Leave that screen and open Workers & Pages. Keep GoDaddy unchanged. |
+| Only `main` appears or Cloudflare suggests a configuration pull request | Check GitHub permissions, the branch and the root folder. For an existing preview Worker, use Settings → Build → Branch control. Don't merge or change the default branch. |
+| D1 permission error | Check the preview Worker’s build permissions. Creating its database needs D1 write access. Get help with the specific error before granting wider access. Never send an API token. |
+| Build fails | Open the preview Worker’s build history. Verify its name, branch and root folder, then retry the build for the review branch. |
+| Payments stay off or the setup check fails | Confirm the stable address starts with `https://addinova-preview.`, the Worker has a D1 binding named `DB`, and the three entries are saved under runtime Variables and Secrets. |
+| Payment stays pending | Check the payment in the Stripe sandbox first. Check the latest event delivery, the exact webhook URL and that destination’s signing secret. Correct the issue and resend the original event in Stripe. Avoid a duplicate order. |
 
-4. Confirm the cart shows **Stripe test mode**. Add a printed item and a digital item. Try cancelling on Stripe, then check that the cart is intact. Repeat and use [Stripe’s test card](https://docs.stripe.com/testing) `4242 4242 4242 4242`, a future expiry and any three-digit security code. Never use real payment data in a sandbox.
-5. Check the receipt, the sandbox payment and the [webhook delivery](https://docs.stripe.com/webhooks). A successful payment should show as paid and the endpoint should return HTTP 200. Check that digital-only orders have no shipping fee. If anything stays pending, check Stripe before retrying.
+## Where to stop
 
-## 3. Approve a live launch separately
+Keep the preview on its separate address. The sample shipping amount, zero test tax, example discount and proposed return terms are for review only. Orders, quotes, reviews, refunds, STL delivery and fulfilment need an operating plan before launch. A real launch will need a separate live configuration, an approved domain plan preserving GoDaddy email records, real tax and shipping settings, backups and a review of customer-facing policies.
 
-- Confirm inventory, prices, the sample planter discount, return terms, privacy language, delivery times and a flat Canadian shipping fee. Physical orders accept Canadian addresses. Digital-only checkout does not apply that shipping restriction.
-- Confirm tax obligations with your accountant. Set up [Stripe Tax](https://docs.stripe.com/tax/set-up) and registrations before selecting `stripe`. Check the physical and digital classifications, using `PHYSICAL_TAX_CODE` and `DIGITAL_TAX_CODE` for the verified codes when needed. Select `none` only if you have confirmed that no tax should be added.
-- Complete Stripe’s [account activation](https://docs.stripe.com/get-started/account/activate). Enter your business bank details only in [Stripe payout settings](https://dashboard.stripe.com/settings/money-management). Review the [payout schedule](https://docs.stripe.com/payouts).
-- When ready, [connect your domain to Render](https://render.com/docs/custom-domains). Preserve existing email records. Confirm HTTPS and repeat the sandbox checks with the final `SITE_URL` and webhook address.
-- In Stripe’s live account, create a separate live webhook for the same four events. In Render, set the final shipping and tax settings, replace both secrets with the live values, then set `PAYMENT_MODE` to `live` and `ENABLE_LIVE_PAYMENTS` to `yes` together. This enables real charges. Check [Stripe’s launch checklist](https://docs.stripe.com/get-started/checklist/go-live) before saving.
+### Official references
 
-## 4. Handle orders
-
-Check [Stripe Payments](https://dashboard.stripe.com/payments) for successful payment, amount, order reference, customer details and shipping address. Match the order ID and product options. A screenshot or a return to the website alone cannot establish payment. **Shipping, sending private STL files, answering requests and handling [refunds](https://docs.stripe.com/refunds) are manual.** Keep private files outside the public repository. Refund status and shipment tracking do not automatically update on the site.
-
-Keep the persistent disk mounted at `/var/data` and use one server instance. Back up the order database before changing hosting. To pause new checkout, set `PAYMENT_MODE` to `off` and deploy. Existing Stripe checkout links can remain active. Review unfinished payments in Stripe and reconcile any missed webhook deliveries when restoring service.
+[Connect GitHub](https://developers.cloudflare.com/workers/ci-cd/builds/) · [Branch settings](https://developers.cloudflare.com/workers/ci-cd/builds/build-branches/) · [Automatic D1 setup](https://developers.cloudflare.com/workers/wrangler/configuration/#automatic-provisioning) · [Cloudflare secrets](https://developers.cloudflare.com/workers/configuration/secrets/) · [Stripe sandboxes](https://docs.stripe.com/testing) · [Webhook setup](https://docs.stripe.com/webhooks) · [Key safety](https://docs.stripe.com/keys-best-practices)

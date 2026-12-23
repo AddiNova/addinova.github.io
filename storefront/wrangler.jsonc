@@ -1,0 +1,18 @@
+{
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  "name": "addinova-preview",
+  "main": "server.js",
+  "compatibility_date": "2026-06-01",
+  "workers_dev": true,
+  "preview_urls": false,
+  "keep_vars": true,
+  "assets": {
+    "directory": "./public",
+    "run_worker_first": ["/api/*"]
+  },
+  // Workers Builds automatically provisions a separate D1 database for this Worker.
+  "d1_databases": [{ "binding": "DB" }],
+  "ratelimits": [
+    { "name": "CHECKOUT_LIMITER", "namespace_id": "416239", "simple": { "limit": 12, "period": 60 } }
+  ]
+}

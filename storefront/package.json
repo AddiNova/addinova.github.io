@@ -1,13 +1,18 @@
 {
   "name": "addinova-storefront",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "private": true,
   "type": "module",
-  "engines": {"node": ">=24 <25"},
+  "engines": {"node": ">=22.12"},
   "scripts": {
-    "start": "node server.js",
-    "dev": "node --env-file-if-exists=.env server.js",
-    "test": "node --test tests/*.test.js"
+    "start": "wrangler dev --local",
+    "dev": "wrangler dev --local",
+    "bundle": "wrangler deploy --dry-run --outdir .wrangler/test",
+    "test": "npm run bundle && node --test tests/*.test.js"
   },
-  "dependencies": {"stripe": "23.4.0"}
+  "dependencies": {"stripe": "23.4.0"},
+  "devDependencies": {
+    "miniflare": "5.20261217.1",
+    "wrangler": "4.177.0"
+  }
 }

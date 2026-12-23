@@ -1,31 +1,33 @@
 # AddiNova website preview
 
-The new desktop, tablet and mobile site is in [storefront](storefront/). The files for the current website at the root of this repository are unchanged. Opening the old `index.html` will still show the original site.
+**[Open the step-by-step Cloudflare and Stripe guide](storefront/PAYMENTS.md)**
 
-**Payments are off by default.** You can explore the shop and review an order without entering any payment details. The [hosting and Stripe guide](storefront/PAYMENTS.md) explains how to put the new site on a separate test address, try a payment in Stripe’s sandbox and prepare for launch. Hosting on the proposed Render plan costs money. You can review the design offline for free.
+This branch, `update/responsive-storefront`, contains a separate desktop, tablet and mobile preview in [storefront](storefront/). Leave GitHub Pages, the default branch, GoDaddy and the live site alone while reviewing it. There is no need to merge this branch or pay for Render.
 
-## What to try
+## What you can try
 
-1. Open **About** and use the section links to explore the projects and research.
-2. Pick a printed product in **Shop**, change its colour or design and add it to the cart. Continue shopping, add a second item and change the quantities before checkout.
-3. Try a custom quote or an order question. These create drafts in your email app. You choose whether to send them.
+- Browse projects and research, select product colours, combine printed products and STL files, and edit quantities in a saved cart.
+- Open the preview’s **/setup** page to check the payment mode and copy the address Stripe needs for test confirmations.
+- Start with payments off. When ready, try a Stripe sandbox order with fictional details. This build rejects live keys and cannot enable live checkout.
+- Quotes, questions, returns and reviews prepare drafts in your email app. No email is sent automatically. Cart and receipt history are specific to each browser.
 
-## Decisions before launch
+## How the preview works
 
-- Check the product photos, prices, options and availability. The mini planter shows one sample discount from CA$24.95 to CA$19.96.
-- Confirm Canadian shipping, the flat fee for a physical order, applicable taxes, delivery times and the proposed 30-day return request window.
-- Plan to check paid orders in Stripe, ship products and deliver STL files by email. Returns, reviews and support use email. Cart and order history on the website are specific to each browser.
-- Keep bank information in Stripe and enter secret keys in the hosting dashboard only. Never put them in a GitHub file or message.
+Cloudflare serves only [public](storefront/public/) and runs [the Worker](storefront/server.js) for API requests. The Worker checks selections and totals using [the product catalogue](storefront/public/catalog.js). It creates one Stripe Checkout session for the cart and verifies the signed payment event before recording a test payment in D1. Receipts require the original browser’s private token.
 
-## Run locally with Node.js 24
+The Worker is named `addinova-preview`. Its configuration has no custom domains. The public preview asks search engines to skip indexing. Anyone with its address can still visit it.
 
-From the repository folder, run these commands and open [the local preview](http://localhost:3000).
+## Local development
+
+With Node.js 24, run the following from the repository root. No Cloudflare login or real Stripe keys are needed for the tests.
 
 ```sh
 cd storefront
-npm ci --ignore-scripts
+npm ci
 npm test
 npm start
 ```
 
-The website and checkout server use [one product catalogue](storefront/public/catalog.js). The server checks prices and product options before opening Stripe Checkout. It verifies signed payment events before recording a paid order. See [the launch guide](storefront/PAYMENTS.md) before changing any payment settings.
+Open the local address displayed by Wrangler. The tests build the Worker without deploying, use an isolated local D1 database and intercept Stripe requests. Local sandbox overrides belong in an ignored `.dev.vars` file, following [.dev.vars.example](storefront/.dev.vars.example). Keep all credentials outside GitHub.
+
+Before a public launch, review the sample pricing and return terms, Canadian shipping, tax treatment, inventory, email delivery, order handling, privacy and backups. A live store requires a separate deployment and code review for the domain and payment settings.

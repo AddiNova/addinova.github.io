@@ -1,29 +1,33 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {randomUUID} from 'node:crypto';
-import {once} from 'node:events';
-import {mkdtempSync,rmSync} from 'node:fs';
-import {tmpdir} from 'node:os';
-import {join} from 'node:path';
+import {Miniflare} from 'miniflare';
 import Stripe from 'stripe';
-import {createApp} from '../server.js';
+import {handle} from '../server.js';
 import {settings} from '../server/config.js';
 import {validate,sessionParams} from '../server/checkout.js';
 
+const origin = 'https://addinova-preview.example.workers.dev';
 const env = {
-  SITE_URL:'https://shop.example.test', PAYMENT_MODE:'test',
-  SHIPPING_CENTS:'750', TAX_MODE:'none',
-  STRIPE_SECRET_KEY:'sk_test_fixture', STRIPE_WEBHOOK_SECRET:'whsec_fixture'
+  PAYMENT_MODE:'test', STRIPE_SECRET_KEY:'sk_test_fixture', STRIPE_WEBHOOK_SECRET:'whsec_fixture',
+  DB:{prepare(){}}, CHECKOUT_LIMITER:{async limit(){return {success:true};}}
 };
 const print = {id:'planter', options:['Light pink','White'], quantity:2};
 const download = {id:'lamp-stl', options:[], quantity:1};
 const payload = items => ({items, requestId:randomUUID()});
-const headers = {'Content-Type':'application/json', Origin:env.SITE_URL};
+const headers = {'Content-Type':'application/json', Origin:origin};
 
-function fixture(t) {
-  const dir = mkdtempSync(join(tmpdir(),'addinova-'));
-  t.after(() => rmSync(dir,{recursive:true,force:true}));
-  const cfg = settings({...env, DB_PATH:join(dir,'orders.sqlite')});
+async function fixture(t) {
+  const mf = new Miniflare({
+    cf:false, enableDevRegistry:false,
+    workers:[{config:{
+      name:'orders-test', compatibilityDate:'2026-06-01',
+      manifest:{mainModule:'stub.js', modules:{'stub.js':{type:'esm',contents:'export default {}'}}},
+      env:{DB:{type:'d1', id:'orders'}}
+    }}]
+  });
+  t.after(() => mf.dispose());
+  const cfg = {...env,DB:await mf.getD1Database('DB')};
   const sdk = new Stripe(env.STRIPE_SECRET_KEY);
   const calls=[];
   const client = {
@@ -39,17 +43,8 @@ function fixture(t) {
   return {cfg, client, calls};
 }
 
-async function start(t, config, client) {
-  const server = createApp(config,client);
-  server.listen(0,'127.0.0.1');
-  await once(server,'listening');
-  const close = async () => {
-    if (!server.listening) return;
-    server.close();
-    await once(server,'close');
-  };
-  t.after(close);
-  const get = (path, init = {}) => fetch('http://127.0.0.1:' + server.address().port + path, init);
+function start(cfg, client) {
+  const get = (path, options) => handle(new Request(origin + path, options),cfg,client);
   const post = (body,h = headers) => get('/api/checkout',{method:'POST',body:JSON.stringify(body),headers:h});
   const receipt = ({orderId,token}) => get('/api/orders/' + orderId,{headers:{Authorization:'Bearer ' + token}});
   const send = async (type,session,tampered=false) => {
@@ -57,28 +52,42 @@ async function start(t, config, client) {
     const signature = client.webhooks.generateTestHeaderString({payload, secret:env.STRIPE_WEBHOOK_SECRET});
     return get('/api/webhook',{method:'POST',body:payload + (tampered ? ' ' : ''),headers:{'Stripe-Signature':signature}});
   };
-  return {get,post,receipt,send,close};
+  return {get,post,receipt,send};
 }
 
-test('payment activation fails closed', () => {
-  assert.equal(settings({}).enabled,false);
+test('only a fully configured sandbox on the preview or local Wrangler may take test orders', async () => {
+  assert.equal(settings({},origin).enabled,false);
+  assert.equal(settings(env,origin).mode,'test');
+  assert.equal(settings({...env,STRIPE_SECRET_KEY:'rk_test_fixture'},'http://127.0.0.1:8787').mode,'test');
   for (const bad of [
     {PAYMENT_MODE:'enabled'}, {TAX_MODE:''}, {STRIPE_SECRET_KEY:'sk_live_fixture'},
-    {SITE_URL:'http://example.org'}, {DB_PATH:'public/data.sqlite'},
+    {STRIPE_SECRET_KEY:'pk_test_fixture'}, {DB:null}, {CHECKOUT_LIMITER:null},
     {SHIPPING_CENTS:'-20'}, {SHIPPING_CENTS:''}, {STRIPE_WEBHOOK_SECRET:''},
-    {PAYMENT_MODE:'live',STRIPE_SECRET_KEY:'sk_live_fixture',DB_PATH:'/var/data/orders.sqlite'}
-  ]) assert.throws(() => settings({...env,...bad}));
+    {PAYMENT_MODE:'live',STRIPE_SECRET_KEY:'sk_live_fixture',ENABLE_LIVE_PAYMENTS:'yes'}
+  ]) {
+    assert.throws(() => settings({...env,...bad},origin));
+    const response = await start({...env,...bad}).get('/api/config');
+    assert.equal(response.status,503);
+    assert.doesNotMatch(await response.text(),/fixture/);
+  }
+  for (const url of ['https://addinova.ca','https://other.example.workers.dev',origin+'.example.org','http://addinova-preview.example.workers.dev']) {
+    assert.throws(() => settings(env,url));
+  }
 });
 
-test('static public files work when checkout is off, server files are inaccessible', async t => {
-  const app=await start(t, settings({}));
-  const config=await app.get('/api/config');
+test('the API fails closed and limits session attempts before any payments', async () => {
+  const app = start({});
+  const config = await app.get('/api/config');
   assert.deepEqual(await config.json(),{enabled:false, mode:'off', shippingCents:0, automaticTax:false});
+  assert.equal(config.headers.get('cache-control'),'no-store');
   assert.equal((await app.post(payload([print]))).status,503);
-  const asset=await app.get('/catalog.js');
-  assert.equal(asset.status,200);
-  assert.match(asset.headers.get('content-security-policy'), /script-src 'self'/);
-  for (const path of ['/server.js','/.env','/package.json','/server/config.js','/%2e%2e%2fserver.js','/data/orders.sqlite']) {
+  const enabled = start(env);
+  assert.equal((await enabled.post({}, {Origin:origin})).status,415);
+  assert.equal((await enabled.post({huge:'x'.repeat(25000)})).status,413);
+  assert.equal((await enabled.get('/api/webhook',{method:'POST'})).status,400);
+  const throttled = start({...env,CHECKOUT_LIMITER:{async limit(){return {success:false};}}});
+  assert.equal((await throttled.post(payload([print]))).status,429);
+  for (const path of ['/server.js','/.env','/package.json','/server/config.js','/data/orders.sqlite']) {
     assert.equal((await app.get(path)).status,404,path);
   }
 });
@@ -93,7 +102,7 @@ test('invalid items, invented IDs, bad variants, bad quantities and duplicate li
 
 test('digital-only checkout excludes shipping and supports configured tax', () => {
   const {items}=validate(payload([download]));
-  const p=sessionParams(randomUUID(),items,settings({...env,TAX_MODE:'stripe'}));
+  const p=sessionParams(randomUUID(),items,settings({...env,TAX_MODE:'stripe'},origin));
   assert.equal(p.shipping_options,undefined);
   assert.equal(p.shipping_address_collection,undefined);
   assert.equal(p.automatic_tax.enabled,true);
@@ -101,12 +110,11 @@ test('digital-only checkout excludes shipping and supports configured tax', () =
 });
 
 test('authoritative CAD cart, same-origin restriction, retry safety and private receipt',async t => {
-  const {cfg,client,calls}=fixture(t);
-  const app=await start(t,cfg,client);
+  const {cfg,client,calls}=await fixture(t);
+  const app=start(cfg,client);
   const data=payload([{...print,price:1,name:'Override',digital:true},download]);
   assert.equal((await app.post(data,{...headers,Origin:'https://wrong.test'})).status,403);
-  const ticket=await (await app.post(data)).json();
-  const repeat=await (await app.post(data)).json();
+  const [ticket, repeat] = await Promise.all([app.post(data),app.post(data)].map(async p => (await p).json()));
   assert.deepEqual(ticket,repeat);
   assert.equal(calls[0].options.idempotencyKey,calls[1].options.idempotencyKey);
   assert.equal((await app.post({...data,items:[download]})).status,409);
@@ -116,8 +124,8 @@ test('authoritative CAD cart, same-origin restriction, retry safety and private 
   assert.equal(params.line_items[0].price_data.currency,'cad');
   assert.equal(params.line_items[0].price_data.unit_amount,1996);
   assert.match(params.line_items[0].price_data.product_data.name,/Light pink/);
-  assert.equal(params.success_url,env.SITE_URL + '/?order=' + ticket.orderId + '#/receipt');
-  assert.equal(params.cancel_url,env.SITE_URL + '/#/checkout');
+  assert.equal(params.success_url,origin + '/?order=' + ticket.orderId + '#/receipt');
+  assert.equal(params.cancel_url,origin + '/#/checkout');
   assert.equal((await app.get('/api/orders/' + ticket.orderId)).status,401);
   assert.equal((await app.receipt({...ticket,token:'x'.repeat(43)})).status,404);
   const row=await (await app.receipt(ticket)).json();
@@ -127,9 +135,9 @@ test('authoritative CAD cart, same-origin restriction, retry safety and private 
   assert.equal(JSON.stringify(await (await app.get('/api/config')).json()).includes('fixture'),false);
 });
 
-test('verified webhook handles async approval, replay and late failures, persists across restarts', async t => {
-  const {cfg,client}=fixture(t);
-  const app=await start(t,cfg,client);
+test('verified webhook handles async approval, replay and late failures, persists across handlers', async t => {
+  const {cfg,client}=await fixture(t);
+  const app=start(cfg,client);
   const ticket=await (await app.post(payload([print]))).json();
   const id=ticket.orderId;
   const session={id:'cs_test_'+id, client_reference_id:id, metadata:{orderId:id},mode:'payment',livemode:false,
@@ -149,15 +157,14 @@ test('verified webhook handles async approval, replay and late failures, persist
     assert.equal((await app.send('checkout.session.'+name,session)).status,200);
     assert.equal((await read()).status,'paid');
   }
-  await app.close();
-  const next=await start(t,cfg,client);
+  const next=start(cfg,client);
   assert.equal((await (await next.receipt(ticket)).json()).status,'paid');
 });
 
 test('expired sessions cannot be reused, configured tax is reflected only after payment', async t => {
-  const {cfg,client}=fixture(t);
-  cfg.automaticTax = true;
-  const app=await start(t,cfg,client);
+  const {cfg,client}=await fixture(t);
+  cfg.TAX_MODE = 'stripe';
+  const app=start(cfg,client);
   for (const expired of [true,false]) {
     const data=payload([download]);
     const ticket=await (await app.post(data)).json();

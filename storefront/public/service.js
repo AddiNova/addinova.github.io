@@ -105,8 +105,8 @@ async function receipt(params){
     if(JSON.stringify(rec.items)===JSON.stringify(cartItems()))clearCart();
     storage.set('orders',records().map(r=>r.id===id?{...r,cleared:true}:r));
    }
-   const heading=({paid:'Payment confirmed',pending:'Awaiting confirmation',expired:'Checkout expired',failed:'Payment unsuccessful'})[order.status]||'Check your email';
-   el.innerHTML=`<div class="sv-grid"><div class="panel"><h2>${heading}</h2><small>Reference · ${esc(id)}</small>${order.items.map(i=>'<p>'+esc(i.quantity)+' × '+esc(i.name)+'<small>'+esc(i.options.join(' / '))+'</small></p>').join('')}<p><strong>${paid?'Total paid':'Order amount'} · CA$${(order.amountTotal/100).toFixed(2)}</strong></p><p>${paid?'We’ll follow up by email about delivery.':order.status==='pending'?'This checkout has not been confirmed. Check your email before trying again.':'Your cart is still available.'}</p>${btn(paid?'shop':'cart',paid?'Continue shopping':'Back to cart')}</div><section class="panel"><h2>Order help</h2>${links(id)}</section></div>`;
+   const heading=({paid:'Test payment confirmed',pending:'Awaiting confirmation',expired:'Checkout expired',failed:'Payment unsuccessful'})[order.status]||'Check your email';
+   el.innerHTML=`<div class="sv-grid"><div class="panel"><h2>${heading}</h2><small>Reference · ${esc(id)}</small>${order.items.map(i=>'<p>'+esc(i.quantity)+' × '+esc(i.name)+'<small>'+esc(i.options.join(' / '))+'</small></p>').join('')}<p><strong>${paid?'Test total':'Order amount'} · CA$${(order.amountTotal/100).toFixed(2)}</strong></p><p>${paid?'This was a simulation. No money was taken and no items will be sent.':order.status==='pending'?'The test payment is awaiting confirmation from Stripe.':'Your cart is still available.'}</p>${btn(paid?'shop':'cart',paid?'Continue shopping':'Back to cart')}</div><section class="panel"><h2>Order help</h2>${links(id)}</section></div>`;
    if(order.status==='pending'&&count++<5)setTimeout(refresh,3000);
   }catch{el.innerHTML='<p>We could not confirm your payment. Check your receipt or contact us before trying again.</p>'+btn('orders','Order help');}
  }
