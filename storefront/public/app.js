@@ -27,15 +27,29 @@ document.addEventListener('click',e=>{
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&document.querySelector('#nav.expanded')){toggleMenu(false);document.querySelector('#hamburger').focus();}});
 function home(){
  return `<div class="home">
- <section class="home-hero">
-  <div><div class="eyebrow"><span class="spark" aria-hidden="true"></span>Custom design &amp; 3D printing</div>
-  <h1>Bring ideas<br><em>into reality.</em></h1><p>Start with your own design or choose a ready-made product.</p></div>
-  <img fetchpriority="high" src="assets/art/hero.svg" alt=""></section>
- <section class="routes" aria-label="Get started">
-  <a class="route-card route-custom" href="#/custom"><div><h2>Custom order</h2><p>Describe your part and request a quote by email.</p><span class="btn">Request a quote ${icon('arrow-right',18)}</span></div><img src="assets/art/custom.svg" alt=""></a>
-  <a class="route-card route-shop" href="#/shop"><div><h2>Shop products</h2><p>Explore our designs. Buy on Etsy.</p><span class="btn">Browse products ${icon('arrow-right',18)}</span></div><img src="assets/art/shop.svg" alt=""></a>
- </section>
- <section class="about-strip"><img src="assets/art/discussion.svg" alt=""><div><h2><a href="#/about">About ${brand()}</a></h2><p>Meet the team and explore our work.</p></div><span class="spark" aria-hidden="true"></span><a href="#/about?section=projects" class="btn secondary">Selected projects ${icon('arrow-right',18)}</a></section></div>`;
+  <section class="about-strip" aria-labelledby="home-title">
+   <div class="research-copy">
+    <a class="about-intro" href="#/about" aria-label="About AddiNova">About ${brand()} ${icon('arrow-right',19)}</a>
+    <h1 id="home-title">Research &amp;<br><em>development</em></h1>
+    <p>Based in Canada, we work with research labs and industry partners to design, build and test scientific instruments and open-source hardware.</p>
+    <div class="research-links">
+     <a class="btn" href="#/about?section=projects">Our projects ${icon('arrow-right',18)}</a>
+     <a class="btn secondary" href="#/about?view=library">${icon('library',18)} Publications</a>
+    </div>
+   </div>
+   <img class="research-art" src="assets/art/idea.svg" alt="" fetchpriority="high" width="644" height="545">
+  </section>
+  <section class="routes" aria-label="Custom orders and ready-made products">
+   <a class="route-card route-custom" href="#/custom">
+    <div><h2>Custom orders</h2><p>Need a part or prototype? Send us your idea.</p><span class="btn">Request a quote ${icon('arrow-right',18)}</span></div>
+    <img src="assets/art/custom.svg" alt="">
+   </a>
+   <a class="route-card route-shop" href="#/shop">
+    <div><h2>Ready-made products</h2><p>Shop 3D-printed products and STL files on Etsy.</p><span class="btn">Browse products ${icon('arrow-right',18)}</span></div>
+    <img src="assets/art/shop.svg" alt="">
+   </a>
+  </section>
+ </div>`;
 }
 const legacy={about:'about',projects:'about?section=projects',contact:'about?section=contact',services:'about?section=services'};
 function render(){
@@ -50,10 +64,10 @@ function render(){
  const active=aboutView?'about':isShop?'shop':view;
  header.innerHTML=headerHTML(active);
  document.body.dataset.view=view;
- document.title=(menu.find(([k])=>k===active)?.[1]||'AddiNova')+' • AddiNova Technologies';
+ document.title=view==='home'?'AddiNova Technologies • Engineering research and development':(menu.find(([k])=>k===active)?.[1]||'AddiNova')+' • AddiNova Technologies';
  const markup=view==='home'?home():aboutView?about(view,params):isShop?shop(view,params):service(view);
  main.innerHTML=markup||'<div class="wrap missing"><h1>Page not found</h1><a class="btn" href="#/home">Return home</a></div>';
- document.querySelector('#end').innerHTML='<div class="end-inner"><a href="#/home" aria-label="AddiNova home">'+brand()+'</a><span>Custom design and 3D printing</span><a class="footer-help" href="#/about?section=contact">Contact our team '+icon('arrow-right',17)+'</a></div><div class="footer-links"><small>© '+new Date().getFullYear()+' AddiNova Technologies Inc.</small><a href="#/orders">Order help &amp; returns</a><a href="#/privacy">Privacy</a><a href="mailto:'+address+'">'+address+'</a></div>';
+ document.querySelector('#end').innerHTML='<div class="end-inner"><a href="#/home" aria-label="AddiNova home">'+brand()+'</a><span>'+(view==='home'?'Engineering R&amp;D and prototyping':'Custom design and 3D printing')+'</span><a class="footer-help" href="#/about?section=contact">Contact our team '+icon('arrow-right',17)+'</a></div><div class="footer-links"><small>© '+new Date().getFullYear()+' AddiNova Technologies Inc.</small><a href="#/orders">Order help &amp; returns</a><a href="#/privacy">Privacy</a><a href="mailto:'+address+'">'+address+'</a></div>';
  if(isShop)bindShop();
  if(!isShop&&!aboutView&&view!=='home')bindService(view);
  const id=params.get('section');
