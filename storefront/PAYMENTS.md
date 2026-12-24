@@ -79,12 +79,21 @@ Return to **/setup** and select **Check again**. You should see **Stripe test mo
 | 1 × CA$12.95 | $12.95 |
 | Subtotal | $52.87 |
 | Simulated shipping | $7.50 |
-| **Total on Stripe with test tax off** | **$60.37** |
+| Total before tax | $60.37 |
+| Estimated GST on all items and shipping (5%) | $3.02 |
+| Estimated B.C. PST on the printed items and shipping (7%) | $3.32 |
+| **B.C. total on Stripe in the sandbox** | **$66.71** |
 
 2. Select **Continue to delivery**. Enter only fictional information. For example, use Jamie Lee, jamie@example.com, 123 Example Street, Vancouver, British Columbia, V6B 1A1. The phone number and apartment fields are optional. Select **Review order**, check the address and total, then try **Edit**. Use **Continue to Stripe** only when everything looks right.
 3. Check for the sandbox label and matching total. Use Stripe’s back link once and verify that your cart is intact. Return through the review page. Stripe should have the contact email already. It may ask for billing details. Choose **Card** and use the [Stripe test card](https://docs.stripe.com/testing) `4242 4242 4242 4242` with a future expiration date and any three-digit CVC. Never use a real card.
 4. Complete the simulated payment. In the original browser, wait for **Test payment confirmed**. The matching cart should clear. Look for the same amount in Stripe’s sandbox payments and a successful delivery (HTTP 200) for the completed event under the sandbox webhook. No money moves and nothing should ship.
-5. Try the STL file alone. Select **Continue to contact**. Only the email is needed on the website. It should total **CA$12.95**, with no shipping fee.
+5. Try the STL file alone. Select **Continue to contact**. Enter your test email and choose British Columbia for the billing province. The preview estimates **CA$12.95 + CA$0.65 GST = CA$13.60**. No shipping address or fee applies.
+
+### Tax estimates in the preview
+
+The default test mode uses the province selected at checkout and rounds each tax once to cents. We model GST/HST across Canada and B.C. PST for a seller collecting PST on printed goods and associated delivery. The preview treats separately delivered STL designs as GST/HST only. It does not model other provincial taxes or exemptions. See the [CRA rates](https://www.canada.ca/en/revenue-agency/services/tax/businesses/topics/gst-hst-businesses/charge-collect-which-rate/calculator.html), [B.C. delivery rules](https://www2.gov.bc.ca/assets/gov/taxes/sales-taxes/publications/pst-302-delivery-charges.pdf) and [B.C. digital design guidance](https://www2.gov.bc.ca/assets/gov/taxes/sales-taxes/publications/pst-123-graphic-designers.pdf).
+
+These estimates appear as named test lines in Stripe Checkout. They are not Stripe Tax records and must not be used to file taxes. Before accepting money, confirm registration, product classification (including STL files), shipping terms and relevant provincial obligations. Use a separately verified live tax integration. The Worker only accepts test payments. Setting `TAX_MODE` to `none` disables estimates. The separate `stripe` mode requests automatic tax instead of using these lines and needs its own tax configuration.
 
 To pause checkout, set `PAYMENT_MODE` to `off` in Cloudflare and deploy the preview settings. Refresh the store. Test orders stay in the test database. Disabling the mode also pauses receipt checks and webhook processing, so finish testing pending events first.
 
@@ -101,7 +110,7 @@ To pause checkout, set `PAYMENT_MODE` to `off` in Cloudflare and deploy the prev
 
 ## Where to stop
 
-Keep the preview on its separate address. The sample shipping amount, zero test tax, example discount and proposed return terms are for review only. Orders, quotes, reviews, refunds, STL delivery and fulfilment need an operating plan before launch. A real launch will need a separate live configuration, an approved domain plan preserving GoDaddy email records, real tax and shipping settings, backups and a review of customer-facing policies.
+Keep the preview on its separate address. The sample shipping amount, simulated taxes, example discount and proposed return terms are for review only. Orders, quotes, reviews, refunds, STL delivery and fulfilment need an operating plan before launch. A real launch will need a separate live configuration, an approved domain plan preserving GoDaddy email records, real tax and shipping settings, backups and a review of customer-facing policies.
 
 ### Official references
 

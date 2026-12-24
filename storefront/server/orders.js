@@ -1,4 +1,5 @@
 import Stripe from 'stripe';
+import {estimateTaxes,sumTax} from '../public/tax.js';
 import {HttpError, amounts, sessionParams, validate} from './checkout.js';
 
 const encode = text => new TextEncoder().encode(text);
@@ -23,11 +24,23 @@ const schema = `CREATE TABLE IF NOT EXISTS orders (
 )`;
 const conflict = () => { throw new HttpError(409, 'This checkout has changed or ended. Review your orders before starting again.'); };
 
+// Original receipts have a plain product array. Keep those readable, and freeze
+// the actual item and tax lines together so a later price change cannot alter an order.
+function snapshot(row) {
+  const saved = JSON.parse(row.items);
+  return Array.isArray(saved) ? {items:saved,taxes:[]} : saved;
+}
+
 export function orders(db, config, stripe) {
   async function checkout(body) {
     const {items, requestId, delivery} = validate(body);
     const {subtotal, shipping} = amounts(items, config);
-    const cart = JSON.stringify(items);
+    const taxes = config.estimateTax ? estimateTaxes(items,shipping,delivery.state) : [];
+    const total = subtotal + shipping + sumTax(taxes);
+    if (config.estimateTax && (body.reviewedTotal !== total || total > 99999999)) {
+      throw new HttpError(409,'The total has changed. Refresh the page and review your order again.');
+    }
+    const cart = JSON.stringify({items,taxes});
     const seed = base64url(crypto.getRandomValues(new Uint8Array(32)));
     const key = await digest(config.mode + ':' + requestId);
     // Bind retries to the reviewed destination without saving the address in D1.
@@ -49,7 +62,7 @@ export function orders(db, config, stripe) {
         Boolean(previous.tax_enabled) !== config.automaticTax || Date.now() - Date.parse(previous.created) >= 23*3600*1000) conflict();
     const token = await tokenFor(previous.seed,input);
     if (previous.token_hash !== await digest(token)) conflict();
-    const session = await stripe.checkout.sessions.create(sessionParams(previous.id, items, config, delivery),
+    const session = await stripe.checkout.sessions.create(sessionParams(previous.id, items, config, delivery, taxes),
       {idempotencyKey:'addinova-' + previous.id});
     if (!session.url || new URL(session.url).origin !== 'https://checkout.stripe.com' ||
         session.livemode !== config.live || !session.id) throw Error('Invalid checkout response');
@@ -63,8 +76,13 @@ export function orders(db, config, stripe) {
     const row = await db.prepare('SELECT * FROM orders WHERE id=? AND mode=? AND token_hash=?')
       .bind(id, config.mode, await digest(bearer)).first();
     if (!row) throw new HttpError(404, 'Order not found on this device.');
-    return {id:row.id, status:row.status, items:JSON.parse(row.items), currency:'cad',
-      amountTotal:row.total ?? row.subtotal + row.shipping, createdAt:row.created};
+    const {items,taxes} = snapshot(row);
+    if (row.tax_enabled && row.total!=null) {
+      taxes.push({label:'Tax',cents:row.total-row.subtotal-row.shipping});
+    }
+    return {id:row.id, status:row.status, items, currency:'cad', subtotal:row.subtotal,
+      shipping:row.shipping,taxes,amountTotal:row.total ?? row.subtotal + row.shipping + sumTax(taxes),
+      createdAt:row.created};
   }
 
   async function webhook(bytes, signature) {
@@ -89,9 +107,12 @@ export function orders(db, config, stripe) {
     }
     if (session.payment_status !== 'paid') return;
     const tax = session.total_details?.amount_tax ?? 0;
-    if (session.currency !== 'cad' || session.amount_subtotal !== row.subtotal ||
+    // Manual sandbox estimates are separate Checkout line items. Stripe's tax
+    // field is reserved for automatic tax, which is mutually exclusive with them.
+    const subtotal = row.subtotal + sumTax(snapshot(row).taxes);
+    if (session.currency !== 'cad' || session.amount_subtotal !== subtotal ||
         !Number.isSafeInteger(tax) || tax < 0 || (!row.tax_enabled && tax !== 0) ||
-        session.amount_total !== row.subtotal + row.shipping + tax) throw Error('Incorrect checkout total');
+        session.amount_total !== subtotal + row.shipping + tax) throw Error('Incorrect checkout total');
     // Duplicate events and late failures cannot undo a confirmed payment.
     await db.prepare("UPDATE orders SET status='paid',total=? WHERE id=? AND status!='paid'")
       .bind(session.amount_total, row.id).run();

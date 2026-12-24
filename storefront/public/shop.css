@@ -379,3 +379,10 @@
   .delivery-panel h2 {font-size:1.1rem}
   .shop-checkout .shop-summary .btn {padding-inline:10px}
 }
+
+.shop-totals {display:grid;gap:12px}
+.shop-totals small {font-size:.82em}
+.shop-checkout .shop-summary:has(.shop-totals small) {position:static}
+.receipt-prices {display:grid;gap:6px;border-top:1px solid var(--line);padding-top:14px;margin-top:18px}
+.receipt-prices div {display:flex;justify-content:space-between;gap:12px}
+.receipt-prices span:last-child {font:700 1em var(--sans)}

@@ -23,6 +23,8 @@ export function deliveryDetails(input, physical) {
   if (email && (!/^[^@\s<>]+@[^@\s<>.]+(?:\.[^@\s<>.]+)+$/.test(email) || email.includes('..'))) {
     errors.email = 'Use an email address like name@example.com.';
   }
+  const state = field('state','Choose a province or territory.');
+  if (!Object.hasOwn(provinces,state)) errors.state = 'Choose a province or territory.';
   if (!physical) return {value,errors};
   field('name','Enter the recipient’s full name.');
   const phone = field('phone','Check the phone number.',true);
@@ -32,8 +34,6 @@ export function deliveryDetails(input, physical) {
   field('line1','Enter the street address or PO box.');
   field('line2','Check the apartment or unit.',true);
   field('city','Enter the city or town.');
-  const state = field('state','Choose a province or territory.');
-  if (!Object.hasOwn(provinces,state)) errors.state = 'Choose a province or territory.';
   const code = field('postal_code','Enter your postal code.').toUpperCase().replace(/ /g,'');
   if (!/^[ABCEGHJ-NPRSTVXY]\d[ABCEGHJ-NPRSTVWXYZ]\d[ABCEGHJ-NPRSTVWXYZ]\d$/.test(code)) {
     errors.postal_code = 'Use a Canadian postal code like V6B 1A1.';

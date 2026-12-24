@@ -40,8 +40,8 @@ export async function handle(request, env, client) {
     let config;
     try { config = settings(env, origin); }
     catch { throw new HttpError(503, 'Sandbox configuration incomplete. Checkout is disabled.'); }
-    const {enabled, mode, shippingCents, automaticTax} = config;
-    if (pathname === '/api/config' && read) return json({enabled, mode, shippingCents, automaticTax});
+    const {enabled, mode, shippingCents, automaticTax, estimateTax} = config;
+    if (pathname === '/api/config' && read) return json({enabled, mode, shippingCents, automaticTax, estimateTax});
     if (!enabled) throw new HttpError(503,'Online checkout is currently unavailable.');
     const store = orders(env.DB, config, client ?? new Stripe(config.secret, {
       httpClient:Stripe.createFetchHttpClient(), timeout:12000, maxNetworkRetries:1

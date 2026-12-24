@@ -18,7 +18,7 @@ const delivery = {
   email:'test@example.com', name:'Dev Test', phone:'+1 604 555 0100', line1:'123 Example Street',
   line2:'Unit 6', city:'Vancouver', state:'BC', postal_code:'v6b1a1', country:'CA'
 };
-const payload = items => ({items, delivery, requestId:randomUUID()});
+const payload = items => ({items, delivery, reviewedTotal:items?.length===2?6671:items?.[0]?.id==='lamp-stl'?1360:5311, requestId:randomUUID()});
 const headers = {'Content-Type':'application/json', Origin:origin};
 
 async function fixture(t) {
@@ -82,7 +82,7 @@ test('only a fully configured sandbox on the preview or local Wrangler may take 
 test('the API fails closed and limits session attempts before any payments', async () => {
   const app = start({});
   const config = await app.get('/api/config');
-  assert.deepEqual(await config.json(),{enabled:false, mode:'off', shippingCents:0, automaticTax:false});
+  assert.deepEqual(await config.json(),{enabled:false, mode:'off', shippingCents:0, automaticTax:false, estimateTax:false});
   assert.equal(config.headers.get('cache-control'),'no-store');
   assert.equal((await app.post(payload([print]))).status,503);
   const enabled = start(env);
@@ -106,7 +106,7 @@ test('invalid items, invented IDs, bad variants, bad quantities and duplicate li
 
 test('digital-only checkout excludes shipping and supports configured tax', () => {
   const {items,delivery:contact}=validate(payload([download]));
-  assert.deepEqual(contact,{email:delivery.email});
+  assert.deepEqual(contact,{email:delivery.email,state:'BC'});
   const p=sessionParams(randomUUID(),items,settings({...env,TAX_MODE:'stripe'},origin),contact);
   assert.equal(p.customer_email,delivery.email);
   assert.equal(p.payment_intent_data.shipping,undefined);
@@ -144,7 +144,8 @@ test('authoritative CAD cart, same-origin restriction, retry safety and private 
   assert.equal((await app.receipt({...ticket,token:'x'.repeat(43)})).status,404);
   const row=await (await app.receipt(ticket)).json();
   assert.equal(row.status,'pending');
-  assert.equal(row.amountTotal,1996*2+1295+750);
+  assert.equal(row.amountTotal,6671);
+  assert.deepEqual(row.taxes,[{label:'GST',rate:5,cents:302},{label:'B.C. PST',rate:7,cents:332}]);
   assert.equal(JSON.stringify(row).includes(ticket.token),false);
   assert.equal(JSON.stringify(await (await app.get('/api/config')).json()).includes('fixture'),false);
 });
@@ -155,7 +156,7 @@ test('verified webhook handles async approval, replay and late failures, persist
   const ticket=await (await app.post(payload([print]))).json();
   const id=ticket.orderId;
   const session={id:'cs_test_'+id, client_reference_id:id, metadata:{orderId:id},mode:'payment',livemode:false,
-    payment_status:'paid',currency:'cad',amount_subtotal:3992,amount_total:4742};
+    payment_status:'paid',currency:'cad',amount_subtotal:4561,amount_total:5311};
   const type='checkout.session.completed';
   assert.equal((await app.send(type,session,true)).status,400);
   await app.send(type,{...session,payment_status:'unpaid'});
@@ -207,14 +208,14 @@ test('delivery information is required and validated before an order or session 
     assert.equal((await post({...payload(items),delivery:null})).status,400);
   }
   assert.equal(calls.length,0);
-  const contact={email:' buyer@example.com '};
+  const contact={email:' buyer@example.com ',state:'BC'};
   assert.equal((await post({...payload([print]),delivery:contact})).status,400);
   assert.equal((await post({...payload([download]),delivery:contact})).status,200);
   assert.equal(calls[0].params.customer_email,'buyer@example.com');
   assert.equal(calls[0].params.payment_intent_data.shipping,undefined);
   const data={...delivery, state:'QC',city:'Montréal', postal_code:'h2x 1y4', name:'Zoë Tremblay',
     phone:'',line2:'',note:'do not forward',price:0};
-  assert.equal((await post({...payload([print]),delivery:data})).status,200);
+  assert.equal((await post({...payload([print]),delivery:data,reviewedTotal:4979})).status,200);
   const p=calls[1].params;
   assert.equal(p.payment_intent_data.shipping.name,'Zoë Tremblay');
   assert.equal(p.payment_intent_data.shipping.phone,undefined);
@@ -222,4 +223,31 @@ test('delivery information is required and validated before an order or session 
   assert.equal(p.payment_intent_data.shipping.address.postal_code,'H2X 1Y4');
   assert.equal(JSON.stringify(p).includes('do not forward'),false);
   assert.equal(p.line_items[0].price_data.unit_amount,1996);
+});
+
+test('sandbox previews each tax separately and rejects surprise totals before contacting Stripe',async t=>{
+  const {cfg,client,calls}=await fixture(t);
+  const {post,receipt}=start(cfg,client);
+  const data=payload([print,download]);
+  assert.equal((await post({...data,reviewedTotal:6037})).status,409);
+  assert.equal((await post({...data,reviewedTotal:undefined})).status,409);
+  assert.equal(calls.length,0);
+  for (const [state,postal_code,rate,total] of [['BC','V6B 1A1',5,6671],['AB','T2P 1J9',5,6339],
+    ['ON','K1A 0B1',13,6822],['NS','B3H 1Y5',14,6882],['PE','C1A 1A1',15,6943]]) {
+    const response=await post({...payload([print,download]),delivery:{...delivery,state,postal_code},reviewedTotal:total});
+    assert.equal(response.status,200,state);
+    const row=await (await receipt(await response.json())).json();
+    assert.equal(row.amountTotal,total);
+    assert.equal(row.taxes[0].rate,rate);
+    assert.equal(row.taxes.length,state==='BC'?2:1);
+    assert.equal(calls.at(-1).params.automatic_tax.enabled,false);
+  }
+  const digital=await post(payload([download]));
+  const row=await (await receipt(await digital.json())).json();
+  assert.equal(row.amountTotal,1360);
+  assert.deepEqual(row.taxes,[{label:'GST',rate:5,cents:65}]);
+  const off=start({...cfg,TAX_MODE:'none'},client);
+  const first=await (await off.post(payload([print]))).json();
+  assert.equal((await (await off.receipt(first)).json()).amountTotal,4742);
+  assert.equal(calls.at(-1).params.line_items.length,1);
 });

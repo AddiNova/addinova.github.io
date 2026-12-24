@@ -42,7 +42,7 @@ export function amounts(items, config) {
   return {subtotal, physical, shipping};
 }
 
-export function sessionParams(id, items, config, delivery) {
+export function sessionParams(id, items, config, delivery, taxes=[]) {
   const {physical, shipping} = amounts(items, config);
   const params = {
     mode: 'payment',
@@ -67,6 +67,16 @@ export function sessionParams(id, items, config, delivery) {
     success_url: config.origin + '/?order=' + id + '#/receipt',
     cancel_url: config.origin + '/#/checkout?cancelled=1'
   };
+  // These are labelled simulations, never tax reporting or a live Stripe Tax setup.
+  if (taxes.length) {
+    if (config.mode !== 'test' || config.live || !config.estimateTax || config.automaticTax) {
+      throw Error('Tax estimates are limited to test mode.');
+    }
+    for (const tax of taxes) {
+      params.line_items.push({quantity:1,price_data:{currency:'cad',unit_amount:tax.cents,
+        product_data:{name:'Estimated '+tax.label+' ('+tax.rate+'%)'}}});
+    }
+  }
   if (physical) {
     // The shopper has already confirmed their destination. Only Stripe handles card data.
     const {name,phone,line1,line2,city,state,postal_code,country} = delivery;

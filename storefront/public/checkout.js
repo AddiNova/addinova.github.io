@@ -23,6 +23,7 @@ export function forgetDetails() {
   draft = {};
   try { sessionStorage.removeItem(returnKey); } catch { /* Nothing to clear. */ }
 }
+export const selectedProvince = () => Object.hasOwn(provinces,draft.state) ? draft.state : '';
 export function currentDetails(physical) {
   const {value, errors} = deliveryDetails(draft,physical);
   return Object.keys(errors).length ? null : value;
@@ -34,7 +35,7 @@ const meta = {
   line2:['Apartment, suite or unit','address-line2'], city:['City or town','address-level2'],
   state:['Province or territory','address-level1'], postal_code:['Postal code','postal-code']
 };
-function field(key, options='') {
+function field(key, options='', labelOverride) {
   const [label,autocomplete,type='text'] = meta[key];
   const optional = key === 'line2' || key === 'phone';
   const id = 'delivery-' + key;
@@ -44,7 +45,7 @@ function field(key, options='') {
       `<option value="${code}" ${draft.state===code?'selected':''}>${name}</option>`).join('')}</select>` :
     `<input ${common} type="${type}" maxlength="${limits[key]}" value="${esc(draft[key])}" ${options}>`;
   return `<div class="delivery-field field-${key}">
-    <label for="${id}">${label}${optional?' <span>(optional)</span>':''}</label>
+    <label for="${id}">${labelOverride||label}${optional?' <span>(optional)</span>':''}</label>
     ${control}<small id="${id}-error" class="delivery-error" hidden></small>
   </div>`;
 }
@@ -55,7 +56,7 @@ export function detailsForm(physical,digital,cancelled) {
     <section aria-labelledby="contact-heading">
       <h2 id="contact-heading">${icon('mail',21)} Contact information</h2>
       <p>${digital?'Use the email address where you want to receive your files and order updates.':'We’ll use your email for your receipt and order updates.'}</p>
-      <div class="delivery-grid">${field('email','autocapitalize="none" spellcheck="false"')}${physical?field('phone'):''}</div>
+      <div class="delivery-grid">${field('email','autocapitalize="none" spellcheck="false"')}${physical?field('phone'):field('state','','Billing province or territory')}</div>
     </section>
     ${physical ? `<section aria-labelledby="address-heading">
       <div class="shop-row"><h2 id="address-heading">${icon('truck',22)} Shipping address</h2><span class="delivery-country">${icon('globe',15)} Canada</span></div>
@@ -64,7 +65,7 @@ export function detailsForm(physical,digital,cancelled) {
         ${field('name')}${field('line1')}${field('line2')}${field('city')}${field('state')}
         ${field('postal_code','placeholder="V6B 1A1" autocapitalize="characters" spellcheck="false"')}
       </div>
-    </section>` : `<div class="delivery-file">${icon('download',21)}<div><h3>Email delivery</h3><p>Your cart contains digital files only. No shipping address is needed.</p></div></div>`}
+    </section>` : `<div class="delivery-file">${icon('download',21)}<div><h3>Email delivery</h3><p>Your files go to your email. We use your Canadian billing province to estimate tax. No shipping address is needed.</p></div></div>`}
     <div class="delivery-privacy">${icon('shield-check',19)}<span>You’ll review these details before sharing them with Stripe. <a href="#/privacy">Privacy and payments</a></span></div>
   </form>`;
 }
@@ -78,7 +79,7 @@ export function reviewedDetails(data,physical,digital) {
     <div class="delivery-columns">
       ${physical?`<div><h3>Ship to</h3><p><strong>${esc(name)}</strong><br>${esc(line1)}${line2?', '+esc(line2):''}<br>${esc(city)}, ${esc(state)} ${esc(postal_code)}<br>Canada</p></div>`:''}
       <div><h3>${digital?'Order updates and files':'Order updates'}</h3>
-        <p>${esc(email)}${phone?'<br>'+esc(phone):''}</p></div>
+        <p>${esc(email)}${physical?'':'<br>'+esc(provinces[state])+', Canada'}${phone?'<br>'+esc(phone):''}</p></div>
     </div>
   </section>`;
 }

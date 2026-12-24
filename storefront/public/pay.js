@@ -2,7 +2,7 @@ import {rememberForReturn} from './checkout.js';
 import {products} from './catalog.js';
 import {mailLink, storage} from './ui.js';
 
-export let paymentsEnabled=false, mode='off', shippingCents=null, automaticTax=false;
+export let paymentsEnabled=false, mode='off', shippingCents=null, automaticTax=false, estimateTax=false;
 let loading;
 export function loadConfig(){
   return loading ||= (async()=>{
@@ -12,7 +12,7 @@ export function loadConfig(){
       if(!response.ok)return;
       const settings=await response.json();
       if(settings.enabled===true&&settings.mode==='test'){
-        mode=settings.mode;paymentsEnabled=true;shippingCents=settings.shippingCents;automaticTax=settings.automaticTax;
+        mode=settings.mode;paymentsEnabled=true;shippingCents=settings.shippingCents;automaticTax=settings.automaticTax;estimateTax=settings.estimateTax===true;
       }
     } catch { /* Fail closed. The customer can ask for a quote. */ }
   })();
@@ -38,7 +38,7 @@ function draft(items,target){
   if(a.href.length<1900)a.click();
 }
 let retry=null;
-export async function pay(items,button,delivery){
+export async function pay(items,button,delivery,reviewedTotal){
   const status=document.getElementById('pay-status');
   if(!items.length||button.disabled)return;
   if(!paymentsEnabled){draft(items,status);return;}
@@ -46,9 +46,9 @@ export async function pay(items,button,delivery){
   status.textContent='Opening secure checkout…';
   try{
     if(!storage.set('storage-check',true))throw new Error('Allow browser storage to keep your private receipt on this device.');
-    const key=JSON.stringify([items,delivery]);
+    const key=JSON.stringify([items,delivery,reviewedTotal]);
     if(retry?.key!==key)retry={key,requestId:crypto.randomUUID()};
-    const response=await fetch('/api/checkout',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({items,delivery,requestId:retry.requestId})});
+    const response=await fetch('/api/checkout',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({items,delivery,reviewedTotal,requestId:retry.requestId})});
     const result=await response.json();
     if(!response.ok){if(response.status<500)retry=null;throw new Error(result.error||'Please review your cart and try again.');}
     if(new URL(result.url).origin!=='https://checkout.stripe.com')throw new Error('Unable to verify the payment page.');

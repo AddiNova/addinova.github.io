@@ -1,7 +1,7 @@
 // No production routes or payment mode in this preview. Only the stable preview
 // hostname and a local Wrangler server may generate checkout return addresses.
 export function settings(env, origin) {
-  const off = {enabled:false, mode:'off', shippingCents:0, automaticTax:false};
+  const off = {enabled:false, mode:'off', shippingCents:0, automaticTax:false, estimateTax:false};
   if (!env.PAYMENT_MODE || env.PAYMENT_MODE === 'off') return off;
   const preview = /^https:\/\/addinova-preview\.[a-z0-9-]+\.workers\.dev$/.test(origin);
   const local = /^http:\/\/(localhost|127\.0\.0\.1|\[::1\])(:\d+)?$/.test(origin);
@@ -13,9 +13,9 @@ export function settings(env, origin) {
       !env.DB?.prepare || !env.CHECKOUT_LIMITER?.limit) {
     throw Error('Missing sandbox configuration.');
   }
-  const tax = env.TAX_MODE ?? 'none';
+  const tax = env.TAX_MODE ?? 'preview';
   const rate = env.SHIPPING_CENTS ?? '750';
-  if (!['none', 'stripe'].includes(tax) || !/^(0|[1-9]\d{0,6})$/.test(rate)) {
+  if (!['none', 'stripe', 'preview'].includes(tax) || !/^(0|[1-9]\d{0,6})$/.test(rate)) {
     throw Error('Invalid simulation settings.');
   }
   for (const code of [env.PHYSICAL_TAX_CODE, env.DIGITAL_TAX_CODE]) {
@@ -23,7 +23,7 @@ export function settings(env, origin) {
   }
   return {
     enabled:true, mode:'test', live:false, origin, shippingCents:Number(rate),
-    automaticTax:tax === 'stripe', physicalCode:env.PHYSICAL_TAX_CODE, digitalCode:env.DIGITAL_TAX_CODE,
+    estimateTax:tax === 'preview', automaticTax:tax === 'stripe', physicalCode:env.PHYSICAL_TAX_CODE, digitalCode:env.DIGITAL_TAX_CODE,
     secret:env.STRIPE_SECRET_KEY, signingSecret:env.STRIPE_WEBHOOK_SECRET
   };
 }

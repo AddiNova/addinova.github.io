@@ -3,6 +3,6 @@
 PAYMENT_MODE=off
 STRIPE_SECRET_KEY=
 STRIPE_WEBHOOK_SECRET=
-# Optional simulation settings. Defaults are 750 Canadian cents and no tax.
+# Optional simulation settings. Defaults are 750 Canadian cents and Canadian sandbox estimates.
 # SHIPPING_CENTS=750
-# TAX_MODE=none
+# TAX_MODE=preview

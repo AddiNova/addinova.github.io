@@ -52,7 +52,7 @@ test('the Worker submits a single CAD cart and accepts only verified Stripe paym
   assert.equal(JSON.stringify(config).includes('fixture'), false);
   const delivery={email:'sandbox-test@example.com',name:'Sample Customer',line1:'123 Example Street',
     city:'Vancouver',state:'BC',country:'CA',postal_code:'V6B 1A1'};
-  const cart = {requestId:randomUUID(), delivery, items:[
+  const cart = {requestId:randomUUID(), delivery, reviewedTotal:6671, items:[
     {id:'planter', quantity:2, options:['Light pink','White'], price:1},
     {id:'lamp-stl', quantity:1, options:[]}
   ]};
@@ -89,6 +89,9 @@ test('the Worker submits a single CAD cart and accepts only verified Stripe paym
     assert.equal(body.get('line_items[0][price_data][unit_amount]'), '1996');
     assert.equal(body.get('line_items[0][quantity]'), '2');
     assert.equal(body.get('line_items[1][price_data][unit_amount]'), '1295');
+    assert.equal(body.get('line_items[2][price_data][unit_amount]'),'302');
+    assert.equal(body.get('line_items[3][price_data][unit_amount]'),'332');
+    assert.equal(body.get('line_items[3][price_data][product_data][name]'),'Estimated B.C. PST (7%)');
     assert.equal(body.get('shipping_options[0][shipping_rate_data][fixed_amount][amount]'), '750');
   }
   const path = '/api/orders/' + orderId;
@@ -101,7 +104,7 @@ test('the Worker submits a single CAD cart and accepts only verified Stripe paym
   const session = {
     object:'checkout.session', id:'cs_test_' + orderId, metadata:{orderId},
     client_reference_id:orderId, payment_status:'paid', mode:'payment', livemode:false,
-    currency:'cad', amount_subtotal:5287, amount_total:6037
+    currency:'cad', amount_subtotal:5921, amount_total:6671
   };
   async function send(type, data, tamper = false) {
     const payload = JSON.stringify({object:'event', type, livemode:false, data:{object:data}});
@@ -119,7 +122,8 @@ test('the Worker submits a single CAD cart and accepts only verified Stripe paym
     assert.equal((await send(type, session)).status, 200);
     const row = await receipt();
     assert.equal(row.status, 'paid');
-    assert.equal(row.amountTotal, 6037);
+    assert.equal(row.amountTotal, 6671);
+    assert.deepEqual(row.taxes.map(t=>t.cents),[302,332]);
     assert.equal(row.items.length, 2);
     for(const value of [token,delivery.email,delivery.name,delivery.line1]) {
       assert.equal(JSON.stringify(row).includes(value),false);

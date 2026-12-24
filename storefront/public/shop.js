@@ -1,7 +1,8 @@
 import { products } from './catalog.js';
 import { icon, escapeHTML as esc } from './ui.js';
-import { bindDelivery, currentDetails, detailsForm, forgetDetails, reviewedDetails } from './checkout.js';
-import { pay, paymentsEnabled, shippingCents, automaticTax } from './pay.js';
+import { estimateTaxes, sumTax } from './tax.js';
+import { selectedProvince, bindDelivery, currentDetails, detailsForm, forgetDetails, reviewedDetails } from './checkout.js';
+import { pay, paymentsEnabled, shippingCents, automaticTax, estimateTax } from './pay.js';
 
 const item = id => products.find(p => p.id === id);
 const money = cents => 'CA$' + (cents / 100).toFixed(2);
@@ -261,6 +262,30 @@ function lineHTML(row, i) {
     </div></li>`;
 }
 
+function totals(lines,state) {
+  const items=lines.map(row=>({...item(row.id),quantity:row.quantity}));
+  const shipping=items.some(i=>!i.digital)?shippingCents:0;
+  const subtotal=items.reduce((sum,i)=>sum+i.price*i.quantity,0);
+  const taxes=estimateTax && state ? estimateTaxes(items,shipping,state) : [];
+  return {taxes,total:subtotal+shipping+sumTax(taxes)};
+}
+
+function totalRows(lines,state) {
+  const {taxes,total}=totals(lines,state);
+  const waiting = automaticTax || (estimateTax && !state);
+  const pending = !paymentsEnabled?'To be confirmed':automaticTax?'Calculated by Stripe':
+    estimateTax?'Based on your province':'No tax in this test';
+  const rows = taxes.length ? taxes.map(t=>
+    `<div class="shop-row"><span>${t.label} (${t.rate}%)</span><strong>${money(t.cents)}</strong></div>`
+  ).join('') : `<div class="shop-row"><span>Tax</span><strong>${pending}</strong></div>`;
+  const note = taxes.length && state==='BC' ?
+    (taxes.length===2?(lines.some(row=>item(row.id).digital)?'Both taxes apply to printed items and shipping. We estimate GST only on digital files.':'Both tax estimates include shipping.'):'GST only for digital files in this preview.') :
+    taxes.length && ['QC','SK','MB'].includes(state)?'This preview only estimates GST for this province.':'';
+  return `${rows}
+    ${paymentsEnabled?`<div class="shop-row shop-subtotal"><b>${waiting?'Total before tax':'Order total'}</b><strong>${money(total)}</strong></div>`:''}
+    ${note?`<small>${note}</small>`:''}`;
+}
+
 function cart(route, params) {
   const lines = cartItems();
   if (!lines.length) {
@@ -318,8 +343,7 @@ function cart(route, params) {
         ${entering?compactItems:''}
         <div class="shop-row"><span>Subtotal</span><strong>${money(subtotal)}</strong></div>
         <div class="shop-row"><span>${physical?'Standard shipping · Canada':'Email delivery'}</span><strong>${physical?(online?money(shipping):'To be confirmed'):'Free'}</strong></div>
-        <div class="shop-row"><span>Tax</span><strong>${online ? (automaticTax ? 'Calculated by Stripe' : 'No tax in this test') : 'To be confirmed'}</strong></div>
-        ${online?`<div class="shop-row shop-subtotal" aria-live="polite"><b>${automaticTax?'Total before tax':'Order total'}</b><strong>${money(subtotal+shipping)}</strong></div>`:''}
+        <div class="shop-totals" aria-live="polite" aria-atomic="true">${totalRows(lines,selectedProvince())}</div>
         ${!inCheckout?`<p>${physical?'Printed items ship together within Canada. ':''}${digital?'Digital designs are delivered by email.':''}</p>`:''}
         <div class="shop-note">${icon(review&&online?'lock':'info',18)}<span>${note}</span></div>
         ${entering?`<button class="btn" type="submit" form="delivery-form">Review order ${icon('arrow-right',18)}</button>${back}`:
@@ -437,6 +461,13 @@ export function bindShop(route, params) {
   if (delivery) {
     // A refresh or a changed cart must never skip missing delivery information.
     if (params.has('step') || params.has('cancelled')) history.replaceState(null,'','#/checkout');
+    if (estimateTax) {
+      const update = () => {
+        wrapper.querySelector('.shop-totals').innerHTML = totalRows(cartItems(),delivery.elements.state.value);
+      };
+      delivery.elements.state.addEventListener('change',update);
+      delivery.elements.state.addEventListener('input',update);
+    }
     bindDelivery(delivery,physical,()=>{
       if (displayed !== JSON.stringify(cartItems())) return refreshCart();
       location.hash = '#/checkout?step=review';
@@ -467,6 +498,6 @@ export function bindShop(route, params) {
     }
     const details = paymentsEnabled ? currentDetails(physical) : null;
     if (paymentsEnabled && !details) { location.hash = '#/checkout'; return; }
-    await pay(lines, checkout, details);
+    await pay(lines, checkout, details, totals(lines,details?.state).total);
   });
 }
