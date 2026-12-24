@@ -8,7 +8,14 @@ export function brand(){
 }
 export const address='corporate@addinova.ca';
 export const mailLink=(subject, body='')=>'mailto:'+address+'?subject='+encodeURIComponent(subject)+'&body='+encodeURIComponent(body);
-export const storage = {
-  get(key, fallback) {try {return JSON.parse(localStorage.getItem('an:'+key)) ?? fallback;} catch {return fallback;}},
-  set(key, data) {try {localStorage.setItem('an:'+key,JSON.stringify(data));return true;} catch {return false;}}
-};
+
+export const etsyShop = 'https://www.etsy.com/ca/shop/AddiNovaTech';
+export const etsyOrders = 'https://www.etsy.com/your/purchases';
+
+// Keep the catalogue open so shoppers can return to the same photos or search.
+export function etsyLink(url, text, className, accessibleName = text) {
+  const dest = new URL(url);
+  if (dest.origin !== 'https://www.etsy.com') throw new Error('Invalid Etsy destination');
+  return `<a class="${className}" href="${escapeHTML(url)}" target="_blank" rel="noopener noreferrer"
+    aria-label="${escapeHTML(accessibleName)} (opens in a new tab)">${escapeHTML(text)} ${icon('arrow-up-right',19)}</a>`;
+}

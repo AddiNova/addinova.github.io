@@ -3,14 +3,15 @@
   "version": "1.1.0",
   "private": true,
   "type": "module",
-  "engines": {"node": ">=22.12"},
+  "engines": {
+    "node": ">=22.12"
+  },
   "scripts": {
     "start": "wrangler dev --local",
     "dev": "wrangler dev --local",
     "bundle": "wrangler deploy --dry-run --outdir .wrangler/test",
     "test": "npm run bundle && node --test tests/*.test.js"
   },
-  "dependencies": {"stripe": "23.4.0"},
   "devDependencies": {
     "miniflare": "5.20261217.1",
     "wrangler": "4.177.0"

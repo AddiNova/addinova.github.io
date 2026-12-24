@@ -1,12 +1,12 @@
-// The UI and checkout server share this catalog. All prices are in Canadian cents.
+// Display prices are in Canadian cents. The linked Etsy listing sets the final price.
+// Check these values when editing a listing or starting a promotion on Etsy.
 export const products = [
   {
     id: "planter",
     name: "Mini ribbed planter",
     category: "Gardening",
     digital: false,
-    price: 1996,
-    oldPrice: 2495,
+    price: 2495,
     caption: "Built-in water reservoir",
     summary: "A built-in reservoir holds water below the roots. Choose your pot colour.",
     description: "A two-piece PLA planter for small indoor plants. Four holes let water drain into a removable reservoir.",

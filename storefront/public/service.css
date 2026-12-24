@@ -8,12 +8,12 @@ main:focus{outline:none}
 .sv-grid,.sv-choice{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(20px,4vw,52px);margin-top:34px}
 #quote-form .sv-grid{grid-template-columns:1.25fr 1fr;align-items:start}
 .sv-choice{gap:16px;margin-top:20px}
-.sv-choice button,.sv-order{display:flex;border:1px solid var(--line);background:#ffffffd9;gap:14px;align-items:center;padding:18px;border-radius:18px}
+.sv-choice button{display:flex;border:1px solid var(--line);background:#ffffffd9;gap:14px;align-items:center;padding:18px;border-radius:18px}
 .sv-choice button{flex-direction:column;align-items:start;text-align:left;position:relative;padding:24px;gap:8px;color:var(--muted);font-size:15px}
 .sv-choice button strong{color:var(--purple);font:700 22px/1.2 var(--sans)}
 .sv-choice button::after{content:"";position:absolute;right:18px;top:22px;width:16px;height:16px;border-radius:50%;border:1.5px solid #988fb8}
 .sv-choice button[aria-pressed=true]::after{background:var(--purple);box-shadow:inset 0 0 0 3px white}
-.sv-choice button[aria-pressed=true],.sv-choice button:hover,.sv-order:hover{border-color:var(--purple);background:#fcf8ff}
+.sv-choice button[aria-pressed=true],.sv-choice button:hover{border-color:var(--purple);background:#fcf8ff}
 .sv-actions,.sv-head,.sv-head ol,.sv-head li{display:flex;align-items:center;flex-wrap:wrap;gap:16px}
 .sv-head{justify-content:space-between}
 .sv-head ol{list-style:none;padding:0;gap:18px}
@@ -24,7 +24,7 @@ main:focus{outline:none}
 .sv-actions{margin:26px 0 0;justify-content:flex-end}
 .sv-actions .btn{min-width:180px}
 .sv label{display:grid;gap:8px;font:650 16px var(--sans);margin-block:17px}
-.sv input,.sv textarea,.sv select,#pay-status textarea{font:500 15px/1.6 var(--body);padding:13px;border-radius:12px;border:1px solid #d4cde5;width:100%;min-width:0;background:#fcfbff}
+.sv input,.sv textarea,.sv select{font:500 15px/1.6 var(--body);padding:13px;border-radius:12px;border:1px solid #d4cde5;width:100%;min-width:0;background:#fcfbff}
 .sv input[type=file]{max-width:100%;overflow:hidden}
 .sv label.sv-attach{background:#e8f6f7;padding:15px 18px;border-radius:15px;display:block;color:var(--teal);min-width:0}
 .sv-attach input{margin-top:10px}
@@ -34,12 +34,22 @@ main:focus{outline:none}
 .sv-side a:not(.btn){text-decoration:underline}
 .sv-side .btn{margin:8px 8px 8px 0}
 .sv-message{white-space:pre-wrap;overflow-wrap:anywhere}
-.sv-order{margin-bottom:12px;background:#f8f7ff;font:650 17px var(--sans)}
-.sv-order span{flex:1}
-.sv-order small{font:500 13px var(--body);margin-top:4px}
 .sv-privacy{max-width:760px;margin-top:30px}
 .sv-privacy h2:not(:first-child){margin-top:32px}
 .sv-privacy a{color:var(--purple);text-decoration:underline}
-#quote-note{color:#932d50}#pay-status textarea{margin-top:14px}
+#quote-note{color:#932d50}
 @media(max-width:860px){.sv-grid,#quote-form .sv-grid{grid-template-columns:minmax(0,1fr);gap:26px}.sv-head ol{margin:0}.sv{margin-top:16px}.sv-empty,.sv-side img{height:144px}.sv-grid{margin-top:25px}.sv .panel{min-width:0}}
-@media(max-width:520px){.sv-choice button{font-size:13px;padding:15px}.sv-choice button strong{font-size:18px}.sv-choice{gap:9px}.sv-head ol{justify-content:space-between;width:100%;gap:5px}.sv-head li{display:grid;font-size:11px;justify-items:center}.sv h1{font-size:33px}.sv-actions .btn{min-width:unset;flex:1}.sv .sv-attach input{font-size:12px;padding:10px}.sv-order{padding:14px}.sv label{min-width:0;grid-template-columns:minmax(0,1fr)}.sv input,.sv select,.sv textarea{font-size:16px}}
+@media(max-width:520px){.sv-choice button{font-size:13px;padding:15px}.sv-choice button strong{font-size:18px}.sv-choice{gap:9px}.sv-head ol{justify-content:space-between;width:100%;gap:5px}.sv-head li{display:grid;font-size:11px;justify-items:center}.sv h1{font-size:33px}.sv-actions .btn{min-width:unset;flex:1}.sv .sv-attach input{font-size:12px;padding:10px}.sv label{min-width:0;grid-template-columns:minmax(0,1fr)}.sv input,.sv select,.sv textarea{font-size:16px}}
+
+.sv-quote-only, .sv p.sv-quote-only {font:700 1rem/1.4 var(--sans);color:var(--teal)}
+.sv .order-help {gap:24px}
+.order-help .panel {display:flex;flex-direction:column;align-self:stretch}
+.order-help h2 {font:400 clamp(1.68rem,2.7vw,2.5rem)/1.16 var(--serif);color:var(--ink);margin:14px 0 6px}
+.order-help p {margin:9px 0}
+.order-help p:last-of-type {margin-bottom:28px}
+.order-help .panel .btn {margin-top:auto;text-decoration:none}
+.order-help .sv-side .btn {background:var(--teal)}
+.order-help .sv-side .eyebrow {color:var(--teal)}
+.sv-side .sv-quote-only {margin-block:22px}
+.sv-side .btn {margin:4px 0}
+.sv-privacy .icon {margin-left:.12em}

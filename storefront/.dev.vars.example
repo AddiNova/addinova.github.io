@@ -1,8 +1,0 @@
-# Local Wrangler testing only. Copy to .dev.vars on your computer, never commit it.
-# Cloudflare dashboard users should follow PAYMENTS.md and skip this file.
-PAYMENT_MODE=off
-STRIPE_SECRET_KEY=
-STRIPE_WEBHOOK_SECRET=
-# Optional simulation settings. Defaults are 750 Canadian cents and Canadian sandbox estimates.
-# SHIPPING_CENTS=750
-# TAX_MODE=preview

@@ -47,8 +47,7 @@ h1 em,h2 em{color:var(--purple)}
 .head-actions{gap:8px}
 .head-actions>a:not(.btn),#hamburger{height:46px;width:46px;justify-content:center;position:relative}
 .head-actions .btn{margin-left:9px;min-height:46px;font-size:15px}
-.bag-count{position:absolute;right:-4px;top:-1px;min-width:1.6em;font-size:12px;padding:2px 5px;background:var(--purple);color:white;border-radius:25px;text-align:center}
-#hamburger,#nav .mobile-quote{display:none}
+#hamburger,#nav .mobile-quote,#nav>a.mobile-extra{display:none}
 .home,#end{width:min(1152px,100% - var(--edge)*2);margin-inline:auto}
 .home{padding:clamp(25px,4.3vh,54px) 0 35px}
 .home-hero,.route-card,.about-strip{display:flex;align-items:center;justify-content:space-between}
@@ -81,7 +80,6 @@ h1 em,h2 em{color:var(--purple)}
 .footer-help{margin-left:auto;color:var(--purple);gap:8px;font-weight:700}
 .footer-links{margin-top:20px;flex-wrap:wrap;gap:8px 18px;font-size:13px;color:var(--muted)}
 .footer-links small{margin-right:auto;font-size:inherit}
-.test-label{text-align:center;background:var(--sand);padding:9px}
 .missing{margin-block:100px}
 @media(min-width:951px) and (max-height:900px){
  .home{padding-block:26px}.home-hero{margin-bottom:24px}.home-hero>img{height:clamp(230px,30vh,278px);object-fit:contain}
@@ -100,7 +98,7 @@ h1 em,h2 em{color:var(--purple)}
  #hamburger{display:flex;align-items:center;margin-left:-11px}
  .head-logo{margin-right:auto}
  #nav{display:none;position:absolute;top:100%;left:0;width:min(100%,400px);background:#fcfbff;border-radius:0 0 24px 0;padding:16px 26px 28px;box-shadow:0 22px 35px #24144426;border:1px solid var(--line)}
- #nav.expanded{display:flex;align-items:stretch;flex-direction:column;gap:5px}
+ #nav.expanded>a.mobile-extra{display:flex;gap:6px}#nav.expanded{max-height:calc(100svh - var(--header-h));overflow-y:auto;display:flex;align-items:stretch;flex-direction:column;gap:5px}
  #nav a[aria-current]:after{display:none}#nav .mobile-quote{display:flex;margin-top:10px}
  .home-hero{padding:0;margin-bottom:26px}.home-hero h1{font-size:clamp(45px,6.4vw,57px)}.home-hero p{font-size:16px}
  .home-hero .eyebrow{font-size:11px}.routes{gap:15px}.route-card{padding:20px;position:relative;align-items:stretch}

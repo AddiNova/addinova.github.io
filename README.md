@@ -1,33 +1,29 @@
 # AddiNova website preview
 
-**[Open the step-by-step Cloudflare and Stripe guide](storefront/PAYMENTS.md)**
+This is the review branch for the responsive AddiNova site. Changes here update the separate [Cloudflare preview](https://addinova-preview.corporate-5df.workers.dev/). The live website remains on its original branch and domain.
 
-This branch, `update/responsive-storefront`, contains a separate desktop, tablet and mobile preview in [storefront](storefront/). Leave GitHub Pages, the default branch, GoDaddy and the live site alone while reviewing it. There is no need to merge this branch or pay for Render.
+## Try it
 
-## What you can try
+1. Open [Shop](https://addinova-preview.corporate-5df.workers.dev/#/shop) and switch between printed products and STL downloads. Search or filter, open a product, and select any thumbnail.
+2. **Buy on Etsy** opens that exact listing in a new tab. Check the listing and close it to return. These are real Etsy listings. You can review the website without placing an order.
+3. **Order help** links to Etsy purchases for tracking, downloads, reviews and return enquiries.
+4. Open [Custom order](https://addinova-preview.corporate-5df.workers.dev/#/custom). Try a description or choose a file, add details, then review the message. Opening an email draft does not send it. Attach files manually in the email app. No online payment is available for quotes.
 
-- Browse projects and research, select product colours, combine printed products and STL files, and edit quantities in a saved cart.
-- Open the preview’s **/setup** page to check the payment mode and copy the address Stripe needs for test confirmations.
-- Start with payments off. When ready, try a Stripe sandbox order with fictional details. This build rejects live keys and cannot enable live checkout.
-- Quotes, questions, returns and reviews prepare drafts in your email app. No email is sent automatically. Cart and receipt history are specific to each browser.
+## Maintain the catalogue
 
-## How the preview works
+[Product names, photos, prices and Etsy listing links](storefront/public/catalog.js) are maintained in this branch. Prices are in Canadian cents. Update the catalogue when an Etsy listing changes. There is no automatic inventory or price sync. See [the storefront notes](storefront/PAYMENTS.md).
 
-Cloudflare serves only [public](storefront/public/) and runs [the Worker](storefront/server.js) for API requests. The Worker checks selections and totals using [the product catalogue](storefront/public/catalog.js). It creates one Stripe Checkout session for the cart and verifies the signed payment event before recording a test payment in D1. Receipts require the original browser’s private token.
+## Preview development
 
-The Worker is named `addinova-preview`. Its configuration has no custom domains. The public preview asks search engines to skip indexing. Anyone with its address can still visit it.
-
-## Local development
-
-With Node.js 24, run the following from the repository root. No Cloudflare login or real Stripe keys are needed for the tests.
+Use Node.js 24 and run the following in the repository root.
 
 ```sh
 cd storefront
 npm ci
 npm test
-npm start
+npm run dev
 ```
 
-Open the local address displayed by Wrangler. The tests build the Worker without deploying, use an isolated local D1 database and intercept Stripe requests. Local sandbox overrides belong in an ignored `.dev.vars` file, following [.dev.vars.example](storefront/.dev.vars.example). Keep all credentials outside GitHub.
+The Cloudflare Worker serves public assets and rejects retired payment requests. It has no custom domain and requires no payment keys. The preview asks search engines not to index it. Anyone with its address can still visit it.
 
-Before a public launch, review the sample pricing and return terms, Canadian shipping, tax treatment, inventory, email delivery, order handling, privacy and backups. A live store requires a separate deployment and code review for the domain and payment settings.
+Keep changes on this branch until the site owner approves launch. Do not merge or change DNS as part of preview testing.

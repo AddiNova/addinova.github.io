@@ -9,10 +9,5 @@
   "assets": {
     "directory": "./public",
     "run_worker_first": ["/api/*"]
-  },
-  // Workers Builds automatically provisions a separate D1 database for this Worker.
-  "d1_databases": [{ "binding": "DB" }],
-  "ratelimits": [
-    { "name": "CHECKOUT_LIMITER", "namespace_id": "416239", "simple": { "limit": 12, "period": 60 } }
-  ]
+  }
 }
