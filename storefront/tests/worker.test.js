@@ -50,7 +50,9 @@ test('the Worker submits a single CAD cart and accepts only verified Stripe paym
   const config = await (await get('/api/config')).json();
   assert.equal(config.mode, 'test');
   assert.equal(JSON.stringify(config).includes('fixture'), false);
-  const cart = {requestId:randomUUID(), items:[
+  const delivery={email:'sandbox-test@example.com',name:'Sample Customer',line1:'123 Example Street',
+    city:'Vancouver',state:'BC',country:'CA',postal_code:'V6B 1A1'};
+  const cart = {requestId:randomUUID(), delivery, items:[
     {id:'planter', quantity:2, options:['Light pink','White'], price:1},
     {id:'lamp-stl', quantity:1, options:[]}
   ]};
@@ -65,7 +67,7 @@ test('the Worker submits a single CAD cart and accepts only verified Stripe paym
   const {results} = await db.prepare('SELECT * FROM orders').all();
   assert.equal(results.length, 1);
   assert.equal(results[0].id, orderId);
-  for (const privateValue of [token, cart.requestId, secret, signingSecret]) {
+  for (const privateValue of [token, cart.requestId, secret, signingSecret,delivery.email,delivery.name,delivery.line1,delivery.postal_code]) {
     assert.equal(JSON.stringify(results).includes(privateValue), false);
   }
   assert.equal((await checkout({...cart, items:cart.items.slice(1)})).status, 409);
@@ -76,8 +78,13 @@ test('the Worker submits a single CAD cart and accepts only verified Stripe paym
     assert.equal(headers.get('authorization'), 'Bearer ' + secret);
     assert.equal(headers.get('idempotency-key'), 'addinova-' + orderId);
     assert.equal(body.get('metadata[orderId]'), orderId);
+    assert.equal(body.get('customer_email'),delivery.email);
+    assert.equal(body.get('payment_intent_data[shipping][name]'),delivery.name);
+    assert.equal(body.get('payment_intent_data[shipping][address][country]'),'CA');
+    assert.equal(body.get('payment_intent_data[shipping][address][postal_code]'),delivery.postal_code);
+    assert.equal(body.get('shipping_address_collection[allowed_countries][0]'),null);
     assert.equal(body.get('success_url'), origin + '/?order=' + orderId + '#/receipt');
-    assert.equal(body.get('cancel_url'), origin + '/#/checkout');
+    assert.equal(body.get('cancel_url'), origin + '/#/checkout?cancelled=1');
     assert.equal(body.get('line_items[0][price_data][currency]'), 'cad');
     assert.equal(body.get('line_items[0][price_data][unit_amount]'), '1996');
     assert.equal(body.get('line_items[0][quantity]'), '2');
@@ -114,7 +121,9 @@ test('the Worker submits a single CAD cart and accepts only verified Stripe paym
     assert.equal(row.status, 'paid');
     assert.equal(row.amountTotal, 6037);
     assert.equal(row.items.length, 2);
-    assert.equal(JSON.stringify(row).includes(token), false);
+    for(const value of [token,delivery.email,delivery.name,delivery.line1]) {
+      assert.equal(JSON.stringify(row).includes(value),false);
+    }
   }
   assert.equal((await checkout(cart)).status, 409);
 });

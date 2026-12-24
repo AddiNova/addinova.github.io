@@ -1,3 +1,4 @@
+import {deliveryDetails} from '../public/delivery.js';
 import {products} from '../public/catalog.js';
 
 export class HttpError extends Error {
@@ -28,7 +29,9 @@ export function validate(body) {
     const name = id === 'pen-holder' && options[0] !== 'Pink' ? 'House pen holder' : product.name;
     return {id, options, quantity, name, price, digital};
   });
-  return {items, requestId: body.requestId};
+  const {value:delivery,errors} = deliveryDetails(body.delivery,items.some(i => !i.digital));
+  if (Object.keys(errors).length) throw new HttpError(400,Object.values(errors)[0]);
+  return {items, requestId: body.requestId, delivery};
 }
 
 export function amounts(items, config) {
@@ -39,10 +42,11 @@ export function amounts(items, config) {
   return {subtotal, physical, shipping};
 }
 
-export function sessionParams(id, items, config) {
+export function sessionParams(id, items, config, delivery) {
   const {physical, shipping} = amounts(items, config);
   const params = {
     mode: 'payment',
+    customer_email:delivery.email,
     client_reference_id: id,
     metadata: {orderId:id},
     payment_intent_data: {metadata: {orderId:id}},
@@ -61,10 +65,15 @@ export function sessionParams(id, items, config) {
       };
     }),
     success_url: config.origin + '/?order=' + id + '#/receipt',
-    cancel_url: config.origin + '/#/checkout'
+    cancel_url: config.origin + '/#/checkout?cancelled=1'
   };
   if (physical) {
-    params.shipping_address_collection = {allowed_countries:['CA']};
+    // The shopper has already confirmed their destination. Only Stripe handles card data.
+    const {name,phone,line1,line2,city,state,postal_code,country} = delivery;
+    params.payment_intent_data.shipping = {
+      name, ...(phone ? {phone} : {}),
+      address:{line1,...(line2 ? {line2} : {}),city,state,postal_code,country}
+    };
     params.shipping_options = [{
       shipping_rate_data: {
         type:'fixed_amount', fixed_amount: {amount:shipping, currency:'cad'},

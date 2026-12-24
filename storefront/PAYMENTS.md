@@ -81,10 +81,10 @@ Return to **/setup** and select **Check again**. You should see **Stripe test mo
 | Simulated shipping | $7.50 |
 | **Total on Stripe with test tax off** | **$60.37** |
 
-2. Select **Review order → Continue to Stripe test checkout**. Use Stripe’s back link once and check that both products are still in the cart. Return to Stripe through the review page.
-3. Confirm Stripe shows a test or sandbox checkout. Choose **Card**. Use fictional contact and shipping details, a Canadian address for physical goods and the [Stripe test card](https://docs.stripe.com/testing) `4242 4242 4242 4242` with a future expiration date and any three-digit CVC. Never use a real card.
+2. Select **Continue to delivery**. Enter only fictional information. For example, use Jamie Lee, jamie@example.com, 123 Example Street, Vancouver, British Columbia, V6B 1A1. The phone number and apartment fields are optional. Select **Review order**, check the address and total, then try **Edit**. Use **Continue to Stripe** only when everything looks right.
+3. Check for the sandbox label and matching total. Use Stripe’s back link once and verify that your cart is intact. Return through the review page. Stripe should have the contact email already. It may ask for billing details. Choose **Card** and use the [Stripe test card](https://docs.stripe.com/testing) `4242 4242 4242 4242` with a future expiration date and any three-digit CVC. Never use a real card.
 4. Complete the simulated payment. In the original browser, wait for **Test payment confirmed**. The matching cart should clear. Look for the same amount in Stripe’s sandbox payments and a successful delivery (HTTP 200) for the completed event under the sandbox webhook. No money moves and nothing should ship.
-5. Try the STL file alone. It should total **CA$12.95**, with no shipping fee.
+5. Try the STL file alone. Select **Continue to contact**. Only the email is needed on the website. It should total **CA$12.95**, with no shipping fee.
 
 To pause checkout, set `PAYMENT_MODE` to `off` in Cloudflare and deploy the preview settings. Refresh the store. Test orders stay in the test database. Disabling the mode also pauses receipt checks and webhook processing, so finish testing pending events first.
 

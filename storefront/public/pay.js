@@ -1,3 +1,4 @@
+import {rememberForReturn} from './checkout.js';
 import {products} from './catalog.js';
 import {mailLink, storage} from './ui.js';
 
@@ -37,7 +38,7 @@ function draft(items,target){
   if(a.href.length<1900)a.click();
 }
 let retry=null;
-export async function pay(items,button){
+export async function pay(items,button,delivery){
   const status=document.getElementById('pay-status');
   if(!items.length||button.disabled)return;
   if(!paymentsEnabled){draft(items,status);return;}
@@ -45,9 +46,9 @@ export async function pay(items,button){
   status.textContent='Opening secure checkout…';
   try{
     if(!storage.set('storage-check',true))throw new Error('Allow browser storage to keep your private receipt on this device.');
-    const key=JSON.stringify(items);
+    const key=JSON.stringify([items,delivery]);
     if(retry?.key!==key)retry={key,requestId:crypto.randomUUID()};
-    const response=await fetch('/api/checkout',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({items,requestId:retry.requestId})});
+    const response=await fetch('/api/checkout',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({items,delivery,requestId:retry.requestId})});
     const result=await response.json();
     if(!response.ok){if(response.status<500)retry=null;throw new Error(result.error||'Please review your cart and try again.');}
     if(new URL(result.url).origin!=='https://checkout.stripe.com')throw new Error('Unable to verify the payment page.');
@@ -56,6 +57,7 @@ export async function pay(items,button){
     if(!storage.set('orders',history))throw new Error('The receipt cannot be saved. Please free some browser storage.');
     retry=null;
     if(!button.isConnected)return;
+    rememberForReturn(delivery);
     location.assign(result.url);
   }catch(error){
     status.textContent=error instanceof TypeError?'Checkout is unreachable. Check your connection and try again.':error.message;

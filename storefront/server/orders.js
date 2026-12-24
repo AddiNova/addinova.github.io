@@ -25,12 +25,14 @@ const conflict = () => { throw new HttpError(409, 'This checkout has changed or 
 
 export function orders(db, config, stripe) {
   async function checkout(body) {
-    const {items, requestId} = validate(body);
+    const {items, requestId, delivery} = validate(body);
     const {subtotal, shipping} = amounts(items, config);
     const cart = JSON.stringify(items);
     const seed = base64url(crypto.getRandomValues(new Uint8Array(32)));
     const key = await digest(config.mode + ':' + requestId);
-    const tokenHash = await digest(await tokenFor(seed, requestId));
+    // Bind retries to the reviewed destination without saving the address in D1.
+    const input = JSON.stringify([requestId,delivery]);
+    const tokenHash = await digest(await tokenFor(seed, input));
     // D1 batches are transactional. Concurrent attempts reuse the winner's ID and
     // seed, and Stripe sees one idempotency key for this checkout.
     const results = await db.batch([
@@ -45,14 +47,16 @@ export function orders(db, config, stripe) {
     const previous = results[2].results[0];
     if (previous.items !== cart || previous.status !== 'pending' || previous.shipping !== shipping ||
         Boolean(previous.tax_enabled) !== config.automaticTax || Date.now() - Date.parse(previous.created) >= 23*3600*1000) conflict();
-    const session = await stripe.checkout.sessions.create(sessionParams(previous.id, items, config),
+    const token = await tokenFor(previous.seed,input);
+    if (previous.token_hash !== await digest(token)) conflict();
+    const session = await stripe.checkout.sessions.create(sessionParams(previous.id, items, config, delivery),
       {idempotencyKey:'addinova-' + previous.id});
     if (!session.url || new URL(session.url).origin !== 'https://checkout.stripe.com' ||
         session.livemode !== config.live || !session.id) throw Error('Invalid checkout response');
     const update = await db.prepare(`UPDATE orders SET session_id=? WHERE id=? AND status='pending'
       AND (session_id IS NULL OR session_id=?)`).bind(session.id, previous.id, session.id).run();
     if (!update.meta.changes) conflict();
-    return {url:session.url, orderId:previous.id, token:await tokenFor(previous.seed, requestId)};
+    return {url:session.url, orderId:previous.id, token};
   }
 
   async function receipt(id, bearer) {

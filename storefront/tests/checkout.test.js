@@ -14,7 +14,11 @@ const env = {
 };
 const print = {id:'planter', options:['Light pink','White'], quantity:2};
 const download = {id:'lamp-stl', options:[], quantity:1};
-const payload = items => ({items, requestId:randomUUID()});
+const delivery = {
+  email:'test@example.com', name:'Dev Test', phone:'+1 604 555 0100', line1:'123 Example Street',
+  line2:'Unit 6', city:'Vancouver', state:'BC', postal_code:'v6b1a1', country:'CA'
+};
+const payload = items => ({items, delivery, requestId:randomUUID()});
 const headers = {'Content-Type':'application/json', Origin:origin};
 
 async function fixture(t) {
@@ -101,8 +105,11 @@ test('invalid items, invented IDs, bad variants, bad quantities and duplicate li
 });
 
 test('digital-only checkout excludes shipping and supports configured tax', () => {
-  const {items}=validate(payload([download]));
-  const p=sessionParams(randomUUID(),items,settings({...env,TAX_MODE:'stripe'},origin));
+  const {items,delivery:contact}=validate(payload([download]));
+  assert.deepEqual(contact,{email:delivery.email});
+  const p=sessionParams(randomUUID(),items,settings({...env,TAX_MODE:'stripe'},origin),contact);
+  assert.equal(p.customer_email,delivery.email);
+  assert.equal(p.payment_intent_data.shipping,undefined);
   assert.equal(p.shipping_options,undefined);
   assert.equal(p.shipping_address_collection,undefined);
   assert.equal(p.automatic_tax.enabled,true);
@@ -119,13 +126,20 @@ test('authoritative CAD cart, same-origin restriction, retry safety and private 
   assert.equal(calls[0].options.idempotencyKey,calls[1].options.idempotencyKey);
   assert.equal((await app.post({...data,items:[download]})).status,409);
   const params=calls[0].params;
-  assert.deepEqual(params.shipping_address_collection.allowed_countries,['CA']);
+  assert.equal(params.shipping_address_collection,undefined);
+  assert.deepEqual(params.payment_intent_data.shipping,{
+    name:delivery.name, phone:delivery.phone, address:{line1:delivery.line1,line2:delivery.line2,
+      city:delivery.city,state:'BC',postal_code:'V6B 1A1',country:'CA'}
+  });
+  assert.equal(params.customer_email,delivery.email);
+  assert.equal((await app.post({...data,delivery:{...delivery,line2:'Unit 12'}})).status,409);
+  assert.equal((await app.post({...data,delivery:{...delivery,postal_code:'V6B 1A1'}})).status,200);
   assert.equal(params.shipping_options[0].shipping_rate_data.fixed_amount.amount,750);
   assert.equal(params.line_items[0].price_data.currency,'cad');
   assert.equal(params.line_items[0].price_data.unit_amount,1996);
   assert.match(params.line_items[0].price_data.product_data.name,/Light pink/);
   assert.equal(params.success_url,origin + '/?order=' + ticket.orderId + '#/receipt');
-  assert.equal(params.cancel_url,origin + '/#/checkout');
+  assert.equal(params.cancel_url,origin + '/#/checkout?cancelled=1');
   assert.equal((await app.get('/api/orders/' + ticket.orderId)).status,401);
   assert.equal((await app.receipt({...ticket,token:'x'.repeat(43)})).status,404);
   const row=await (await app.receipt(ticket)).json();
@@ -178,4 +192,34 @@ test('expired sessions cannot be reused, configured tax is reflected only after 
     assert.equal(row.amountTotal,expired ? 1295 : 1360);
     assert.equal((await app.post(data)).status,409);
   }
+});
+
+test('delivery information is required and validated before an order or session is created',async t=>{
+  const {cfg,client,calls}=await fixture(t);
+  const {post}=start(cfg,client);
+  for(const patch of [{email:'x'}, {email:'invalid@@example.com'}, {email:'test@example.com\r\nX:yes'},
+    {phone:'999'}, {name:'   '}, {name:[]}, {country:'US'}, {city:''}, {state:'CA'}, {state:'__proto__'},
+    {line1:'   '}, {line2:'a'.repeat(101)}, {postal_code:'M4C 1A1'}, {postal_code:'D0D 0D0'}]){
+    const result=await post({...payload([print,download]),delivery:{...delivery,...patch}});
+    assert.equal(result.status,400,JSON.stringify(patch));
+  }
+  for (const items of [[download],[print],[print,download]]) {
+    assert.equal((await post({...payload(items),delivery:null})).status,400);
+  }
+  assert.equal(calls.length,0);
+  const contact={email:' buyer@example.com '};
+  assert.equal((await post({...payload([print]),delivery:contact})).status,400);
+  assert.equal((await post({...payload([download]),delivery:contact})).status,200);
+  assert.equal(calls[0].params.customer_email,'buyer@example.com');
+  assert.equal(calls[0].params.payment_intent_data.shipping,undefined);
+  const data={...delivery, state:'QC',city:'Montréal', postal_code:'h2x 1y4', name:'Zoë Tremblay',
+    phone:'',line2:'',note:'do not forward',price:0};
+  assert.equal((await post({...payload([print]),delivery:data})).status,200);
+  const p=calls[1].params;
+  assert.equal(p.payment_intent_data.shipping.name,'Zoë Tremblay');
+  assert.equal(p.payment_intent_data.shipping.phone,undefined);
+  assert.equal(p.payment_intent_data.shipping.address.line2,undefined);
+  assert.equal(p.payment_intent_data.shipping.address.postal_code,'H2X 1Y4');
+  assert.equal(JSON.stringify(p).includes('do not forward'),false);
+  assert.equal(p.line_items[0].price_data.unit_amount,1996);
 });

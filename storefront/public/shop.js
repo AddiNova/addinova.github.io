@@ -1,5 +1,6 @@
 import { products } from './catalog.js';
 import { icon, escapeHTML as esc } from './ui.js';
+import { bindDelivery, currentDetails, detailsForm, forgetDetails, reviewedDetails } from './checkout.js';
 import { pay, paymentsEnabled, shippingCents, automaticTax } from './pay.js';
 
 const item = id => products.find(p => p.id === id);
@@ -41,6 +42,7 @@ export const cartCount = () => cartItems().reduce((sum, line) => sum + line.quan
 export const clearCart = () => saveCart([]);
 
 function saveCart(lines) {
+  if (!lines.length) forgetDetails();
   memoryCart = lines;
   try {
     localStorage.setItem(cartKey, JSON.stringify(lines));
@@ -259,40 +261,73 @@ function lineHTML(row, i) {
     </div></li>`;
 }
 
-function cart(review) {
+function cart(route, params) {
   const lines = cartItems();
-  if (!lines.length) return empty('Your cart is empty', 'Choose an item in the shop to get started.');
+  if (!lines.length) {
+    forgetDetails();
+    return empty('Your cart is empty', 'Choose an item in the shop to get started.');
+  }
   const physical = lines.some(row => !item(row.id).digital);
   const digital = lines.some(row => item(row.id).digital);
   const subtotal = lines.reduce((value, row) => value + item(row.id).price * row.quantity, 0);
-  const shipping = physical ? (paymentsEnabled && Number.isInteger(shippingCents) ? money(shippingCents) : 'To be confirmed') : 'No shipping';
-  const steps = ['Cart','Review',paymentsEnabled ? 'Payment' : 'Request'];
-  return `<section class="shop-view"><div class="wrap shop-body">
+  const shipping = physical ? shippingCents : 0;
+  const online = paymentsEnabled;
+  const details = online && currentDetails(physical);
+  const inCheckout = route === 'checkout';
+  const review = inCheckout && (!online || (params.get('step') === 'review' && !!details));
+  const entering = inCheckout && !review;
+  const steps = online ? ['Cart',physical?'Delivery':'Contact','Review','Payment'] : ['Cart','Review','Request'];
+  const step = review && online ? 2 : Number(inCheckout);
+  const heading = !inCheckout ? 'Your cart' : review ? 'Review your order' : physical ? 'Delivery details' : 'Contact details';
+  const back = '<a class="btn secondary" href="#/cart">Back to cart</a>';
+  const edit = '<a class="shop-link" href="#/cart">Edit cart '+icon('pencil-line',16)+'</a>';
+  const compactItems = `<div class="summary-products">
+    ${lines.map(row=>{
+      const p=item(row.id);
+      const name = p.id==='pen-holder' && row.options[0]!=='Pink' ? 'House pen holder' : p.name;
+      return `<div class="summary-product">
+        <img src="${p.photos[0]}" width="52" height="52" alt="">
+        <div><b>${esc(name)}</b><small>${p.digital?'Digital file':'Qty '+row.quantity+' · '+row.options.map(esc).join(' / ')}</small></div>
+        <strong>${money(row.quantity*p.price)}</strong>
+      </div>`;
+    }).join('')}
+  </div>`;
+  const items = `<div>
+    ${review && online ? reviewedDetails(details,physical,digital) : ''}
+    <div class="shop-row"><h2>Items <span>${cartCount()}</span></h2><small>Prices in CAD</small></div>
+    <ul>${lines.map(lineHTML).join('')}</ul>
+    <div class="shop-links">
+      ${physical ? '<a href="#/policy?type=printed">Return policy</a>' : ''}
+      ${digital ? '<a href="#/policy?type=stl">Digital file policy</a>' : ''}
+    </div>
+  </div>`;
+  const note = !inCheckout ? (online?'You’ll review your order before payment.':'Check the colours and quantities before you continue.') :
+    entering ? 'Use fictional details for this test. Nothing will be shipped or emailed.' :
+    online ? 'Stripe will ask for your payment details next. Only the Pay button on Stripe completes this test.' :
+    'Your email app will open with this order. Send the request for availability and a final price. No payment will be taken.';
+  return `<section class="shop-view shop-checkout"><div class="wrap shop-body">
     <div class="shop-row shop-progress">
-      <div><span class="eyebrow">Step ${review ? 2 : 1} of 3</span><h1>${review ? 'Review your order' : 'Your cart'}</h1></div>
-      <ol>${steps.map((s,i) => `<li class="${i <= Number(review) ? 'reached' : ''}" ${i === Number(review) ? 'aria-current="step"' : ''}>${i+1} &nbsp;${s}</li>`).join('')}</ol>
+      <div><span class="eyebrow">Step ${step+1} of ${steps.length}</span><h1>${heading}</h1></div>
+      <ol aria-label="Checkout progress">${steps.map((s,i)=>`<li class="${i<=step?'reached':''}" ${i===step?'aria-current="step"':''}>${i<step?icon('check',16):i+1} ${s}</li>`).join('')}</ol>
     </div>
     ${temporary ? '<p role="status">This browser cannot save the cart. Keep this tab open until you finish.</p>' : ''}
     <div class="shop-cart">
-      <div><div class="shop-row"><h2>Items <span>${cartCount()}</span></h2><small>Prices in CAD</small></div>
-        <ul>${lines.map(lineHTML).join('')}</ul>
-        <div class="shop-links">
-          ${physical ? '<a href="#/policy?type=printed">Return policy</a>' : ''}
-          ${digital ? '<a href="#/policy?type=stl">Digital file policy</a>' : ''}
-        </div>
-      </div>
-      <aside class="shop-summary"><h2>Order summary</h2>
-        <div class="shop-row"><span>Delivery</span><strong>${shipping}</strong></div>
-        <p>${physical ? (paymentsEnabled ? 'Printed items ship together within Canada. ' : 'Printed items ship together. ') : ''}${digital ? 'Digital designs are delivered by email.' : ''}</p>
-        <div class="shop-row"><span>Tax</span><strong>${paymentsEnabled ? (automaticTax ? 'At checkout' : 'No tax in this test') : 'To be confirmed'}</strong></div>
-        <div class="shop-row shop-subtotal" aria-live="polite"><b>Subtotal</b><strong>${money(subtotal)}</strong></div>
-        <div class="shop-note">${!review ? 'Check the colours and quantities before you continue.' : paymentsEnabled ?
-          'Use test details only. You’ll see the simulated total on Stripe. No charge or shipment will be made.' :
-          'Your email app will open with this order. Send the request for availability and a final price. No payment will be taken.'}</div>
-        ${review ? `<button class="btn" id="shop-pay" type="button">${paymentsEnabled ? 'Continue to Stripe test checkout' : 'Request an order by email'}</button>
+      ${entering?detailsForm(physical,digital,params.has('cancelled')):items}
+      <aside class="shop-summary" aria-label="Order summary">
+        <div class="shop-row"><h2>Order summary</h2>${entering?edit:''}</div>
+        ${entering?compactItems:''}
+        <div class="shop-row"><span>Subtotal</span><strong>${money(subtotal)}</strong></div>
+        <div class="shop-row"><span>${physical?'Standard shipping · Canada':'Email delivery'}</span><strong>${physical?(online?money(shipping):'To be confirmed'):'Free'}</strong></div>
+        <div class="shop-row"><span>Tax</span><strong>${online ? (automaticTax ? 'Calculated by Stripe' : 'No tax in this test') : 'To be confirmed'}</strong></div>
+        ${online?`<div class="shop-row shop-subtotal" aria-live="polite"><b>${automaticTax?'Total before tax':'Order total'}</b><strong>${money(subtotal+shipping)}</strong></div>`:''}
+        ${!inCheckout?`<p>${physical?'Printed items ship together within Canada. ':''}${digital?'Digital designs are delivered by email.':''}</p>`:''}
+        <div class="shop-note">${icon(review&&online?'lock':'info',18)}<span>${note}</span></div>
+        ${entering?`<button class="btn" type="submit" form="delivery-form">Review order ${icon('arrow-right',18)}</button>${back}`:
+          review?`<button class="btn" id="shop-pay" type="button">${online?icon('lock',17)+' Continue to Stripe':'Request an order by email'}</button>
             <div id="pay-status" role="status"></div>
-            <a class="btn secondary" href="#/cart">Back to cart</a>` : '<a class="btn" href="#/checkout">Review order</a>'}
-        <a class="btn secondary" href="#/shop">Continue shopping</a>
+            ${back}`:
+          `<a class="btn" href="#/checkout">${online?(physical?'Continue to delivery':'Continue to contact'):'Review order'} ${icon('arrow-right',18)}</a>`}
+        ${!inCheckout?'<a class="btn secondary" href="#/shop">Continue shopping</a>':''}
       </aside>
     </div></div></section>`;
 }
@@ -320,7 +355,7 @@ export function shop(route, params) {
   switch (route) {
     case 'search': return search(params);
     case 'product': return product(item(params.get('id')), params);
-    case 'cart': case 'checkout': return cart(route === 'checkout');
+    case 'cart': case 'checkout': return cart(route, params);
     case 'policy': return policy(params.get('type') === 'stl');
     default: return store(params.get('type') === 'stl');
   }
@@ -369,8 +404,9 @@ function refreshCart(focus) {
   if (!view) return;
   const route = location.hash.split('?')[0].slice(2);
   if (!['cart','checkout'].includes(route)) return;
-  view.outerHTML = cart(route === 'checkout');
-  bindShop(route);
+  const params = new URLSearchParams(location.hash.split('?')[1]);
+  view.outerHTML = cart(route, params);
+  bindShop(route, params);
   if (focus) {
     const target = document.querySelector(focus + ':enabled') || document.querySelector('.shop-line button:enabled, .shop-empty .btn');
     target?.focus({preventScroll:true});
@@ -393,9 +429,21 @@ export function bindShop(route, params) {
   }
   const form = document.querySelector('#shop-options');
   if (form) bindProduct(item(params.get('id')), form);
-  const list = document.querySelector('.shop-cart ul');
-  if (!list) return;
+  const wrapper = document.querySelector('.shop-cart');
+  if (!wrapper) return;
   const displayed = JSON.stringify(cartItems());
+  const physical = cartItems().some(row => !item(row.id).digital);
+  const delivery = document.getElementById('delivery-form');
+  if (delivery) {
+    // A refresh or a changed cart must never skip missing delivery information.
+    if (params.has('step') || params.has('cancelled')) history.replaceState(null,'','#/checkout');
+    bindDelivery(delivery,physical,()=>{
+      if (displayed !== JSON.stringify(cartItems())) return refreshCart();
+      location.hash = '#/checkout?step=review';
+    });
+    return;
+  }
+  const list = wrapper.querySelector('ul');
   list.addEventListener('click', e => {
     const button = e.target.closest('[data-step]');
     if (!button || button.disabled) return;
@@ -417,6 +465,8 @@ export function bindShop(route, params) {
       if (notice) notice.textContent = 'Your cart changed in another tab. Please review it again.';
       return;
     }
-    await pay(lines, checkout);
+    const details = paymentsEnabled ? currentDetails(physical) : null;
+    if (paymentsEnabled && !details) { location.hash = '#/checkout'; return; }
+    await pay(lines, checkout, details);
   });
 }
