@@ -7,6 +7,8 @@
     "node": ">=22.12"
   },
   "scripts": {
+    "build": "node build.mjs",
+    "build:live": "node build.mjs --live",
     "start": "wrangler dev --local",
     "dev": "wrangler dev --local",
     "bundle": "wrangler deploy --dry-run --outdir .wrangler/test",

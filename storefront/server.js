@@ -14,7 +14,7 @@ export default {
       return Response.json({enabled: false, mode: 'off'}, {headers});
     }
     if (pathname.startsWith('/api/')) {
-      return Response.json({error: 'On-site checkout is closed. Visit the shop to buy on Etsy.'},
+      return Response.json({error: 'Online checkout is unavailable.'},
         {status: 410, headers});
     }
     return new Response('Not found', {status: 404, headers});

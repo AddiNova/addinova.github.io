@@ -1,4 +1,5 @@
 import {brand, icon} from './ui.js';
+import {hasProducts} from './shop.js';
 
 const principles = [
   ["microscope", "Research-driven", "Peer-reviewed studies in materials, manufacturing and life sciences guide our design decisions."],
@@ -264,8 +265,8 @@ function who() {
   return `<div class="ab-split">
     <div>${label('users','Who we are')}
       <h2 id="ab-who">Practical engineering.<br><em>Driven by impact.</em></h2>
-      <p>We design custom equipment for research labs, businesses and individuals. Our shop also offers ready-made products for everyday use.</p>
-      ${link('#/shop','Shop ready-made products')}
+      <p>We design custom equipment for research labs, businesses and individuals. ${hasProducts ? 'Our shop also offers ready-made products for everyday use.' : 'We work with you from the first sketch to a working prototype.'}</p>
+      ${hasProducts ? link('#/shop','Shop ready-made products') : link('#/custom','Request a quote')}
       ${link('#/about?view=approach','How we work','btn secondary')}
     </div>
     <div class="ab-values">
@@ -321,9 +322,9 @@ function contact() {
     <div>
       ${label('mail','Get in touch')}
       <h2 id="ab-contact">Let’s work together.</h2>
-      <p>Ask about a custom part, a shop product or an existing order.</p>
+      <p>Ask about a custom part, ${hasProducts ? 'a shop product' : 'a research project'} or an existing order.</p>
       ${link('mailto:corporate@addinova.ca','corporate@addinova.ca','btn')}
-      <div class="ab-actions">${link(jump('services'),'View our services')}${link('#/shop','Shop products')}</div>
+      <div class="ab-actions">${link(jump('services'),'View our services')}${hasProducts ? link('#/shop','Shop products') : link('#/custom','Request a quote')}</div>
     </div>
     ${art('contact')}
   </div>`;

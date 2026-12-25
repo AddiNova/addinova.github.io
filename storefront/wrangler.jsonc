@@ -6,8 +6,12 @@
   "workers_dev": true,
   "preview_urls": false,
   "keep_vars": true,
+  "build": {
+    "command": "node build.mjs",
+    "watch_dir": ["public", "catalog.js", "stock.json", "build.mjs"]
+  },
   "assets": {
-    "directory": "./public",
+    "directory": "./dist",
     "run_worker_first": ["/api/*"]
   }
 }

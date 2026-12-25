@@ -96,7 +96,7 @@ function privacy(){
  return back('home','Home') + title('Customer information','Privacy','How we use the details you share.') + `
    <article class="panel sv-privacy">
      <h2>Shopping on Etsy</h2>
-     <p>Buy on Etsy opens the item in our AddiNovaTech shop in a new tab. Etsy handles product choices, delivery details, taxes and checkout. We receive the order information Etsy shares with sellers to fulfil your purchase and respond to questions.</p>
+     <p>For orders placed on Etsy, Etsy handles product choices, delivery details, taxes and checkout. We receive the order information Etsy shares with sellers to fulfil your purchase and respond to questions.</p>
      <p>Read ${etsyLink('https://www.etsy.com/legal/privacy/','Etsy’s privacy policy','privacy-link')} for details. We don’t collect card or bank details on this website.</p>
      <h2>Requesting a quote</h2>
      <p>The quote form prepares an email on your device. Files stay on your device unless you attach them yourself. We receive your request only if you send the email. We use the details you send to prepare the quote and follow up with you.</p>

@@ -1,6 +1,6 @@
 import {icon,brand,address,etsyShop,etsyLink} from './ui.js';
 import {about} from './about.js';
-import {shop,bindShop} from './shop.js';
+import {shop,bindShop,hasProducts} from './shop.js';
 import {service,bindService} from './service.js';
 
 const main=document.querySelector('#main'),header=document.querySelector('#topbar');
@@ -8,10 +8,12 @@ const menu=[['home','Home'],['custom','Custom order'],['shop','Shop'],['orders',
 const shopViews=['shop','search','product'];
 function headerHTML(active){
  const nav=menu.map(([page,label])=>'<a href="#/'+page+'" '+(active===page?'aria-current="page"':'')+'>'+label+'</a>').join('');
+ const mobileShop=hasProducts?'<a class="mobile-extra" href="#/search">Search products</a>'+etsyLink(etsyShop,'Shop on Etsy','mobile-extra'):'';
+ const search=hasProducts?'<a href="#/search" aria-label="Search products">'+icon('search',23)+'</a>':'';
  return '<div class="head-inner"><button type="button" id="hamburger" aria-expanded="false" aria-controls="nav" aria-label="Open menu">'+icon('menu',24)+'</button>'+
   '<a class="head-logo" href="#/home" aria-label="AddiNova home"><img width="42" height="40" src="assets/art/mark.svg" alt="">'+brand()+'</a>'+
-  '<nav id="nav" aria-label="Main navigation">'+nav+'<a class="mobile-extra" href="#/search">Search products</a>'+etsyLink(etsyShop,'Shop on Etsy','mobile-extra')+'<a class="btn mobile-quote" href="#/custom">Get a quote '+icon('arrow-right')+'</a></nav>'+
-  '<div class="head-actions"><a href="#/search" aria-label="Search products">'+icon('search',23)+'</a><a href="#/custom" class="btn head-quote">Get a quote</a></div></div>';
+  '<nav id="nav" aria-label="Main navigation">'+nav+mobileShop+'<a class="btn mobile-quote" href="#/custom">Get a quote '+icon('arrow-right')+'</a></nav>'+
+  '<div class="head-actions">'+search+'<a href="#/custom" class="btn head-quote">Get a quote</a></div></div>';
 }
 function toggleMenu(on){
  const nav=document.querySelector('#nav'),b=document.querySelector('#hamburger');if(!nav)return;
@@ -34,10 +36,10 @@ function home(){
  <section class="about-strip"><img src="assets/art/discussion.svg" alt=""><div><h2><a href="#/about">About ${brand()}</a></h2><p>Meet the team and explore our work.</p></div><span class="spark" aria-hidden="true"></span><a href="#/about?section=projects" class="btn secondary">Selected projects ${icon('arrow-right',18)}</a></section>
  <section class="routes" aria-label="Get started">
   <a class="route-card route-custom" href="#/custom"><div><h2>Custom order</h2><p>Describe your part and request a quote by email.</p><span class="btn">Request a quote ${icon('arrow-right',18)}</span></div><img src="assets/art/custom.svg" alt=""></a>
-  <a class="route-card route-shop" href="#/shop"><div><h2>Shop products</h2><p>Explore our designs. Buy on Etsy.</p><span class="btn">Browse products ${icon('arrow-right',18)}</span></div><img src="assets/art/shop.svg" alt=""></a>
+  <a class="route-card route-shop" href="#/shop"><div><h2>Shop products</h2><p>${hasProducts?'Explore our designs. Buy on Etsy.':'No products in stock right now.'}</p><span class="btn">${hasProducts?'Browse products':'Visit shop'} ${icon('arrow-right',18)}</span></div><img src="assets/art/shop.svg" alt=""></a>
  </section></div>`;
 }
-const legacy={about:'about',projects:'about?section=projects',contact:'about?section=contact',services:'about?section=services'};
+const legacy={about:'about',projects:'about?section=projects',contact:'about?section=contact',services:'about?section=services',partners:'about?section=partners'};
 function render(){
  const fragment=location.hash.slice(1);
  const [route,query]=(legacy[fragment]||fragment.replace(/^\//,'')||'home').split('?');

@@ -1,6 +1,10 @@
 import { products } from './catalog.js';
 import { icon, etsyLink, etsyShop, escapeHTML as esc } from './ui.js';
 
+export const hasProducts = products.length > 0;
+const hasPrinted = products.some(p => !p.digital);
+const hasFiles = products.some(p => p.digital);
+const bothTypes = hasPrinted && hasFiles;
 const item = id => products.find(p => p.id === id);
 const money = cents => 'CA$' + (cents / 100).toFixed(2);
 
@@ -30,8 +34,8 @@ function store(digital) {
   return `<section class="shop-view${digital ? ' is-file' : ''}">
     <div class="shop-body wrap">
       <nav class="shop-tabs" aria-label="Shop collections">
-        <a href="#/shop" ${!digital ? 'aria-current="page"' : ''}>Printed products</a>
-        <a href="#/shop?type=stl" ${digital ? 'aria-current="page"' : ''}>STL downloads</a>
+        ${hasPrinted ? `<a href="#/shop" ${!digital ? 'aria-current="page"' : ''}>Printed products</a>` : ''}
+        ${hasFiles ? `<a href="#/shop?type=stl" ${digital ? 'aria-current="page"' : ''}>STL downloads</a>` : ''}
         ${etsyLink(etsyShop, 'AddiNovaTech on Etsy', 'shop-support')}
       </nav>
       <div class="shop-row shop-heading">
@@ -43,7 +47,7 @@ function store(digital) {
       <div class="shop-row shop-foot">
         ${etsyLink(etsyShop,'Visit AddiNovaTech on Etsy','shop-mobile-etsy')}
         <a href="#/orders">Order help and returns</a>
-        <a href="#/shop${digital ? '' : '?type=stl'}">Browse ${digital ? 'printed products' : 'STL downloads'} ${icon('arrow-right',18)}</a>
+        ${bothTypes ? `<a href="#/shop${digital ? '' : '?type=stl'}">Browse ${digital ? 'printed products' : 'STL downloads'} ${icon('arrow-right',18)}</a>` : ''}
       </div>
     </div></section>`;
 }
@@ -59,7 +63,7 @@ const optionsHTML = (options, chosen) => Object.entries(options)
 function search(params) {
   const query = (params.get('q') || '').trim().slice(0, 100);
   const category = categories.includes(params.get('category')) ? params.get('category') : '';
-  const type = params.get('type');
+  const type = bothTypes ? params.get('type') : 'all';
   const sort = params.get('sort');
   const terms = query.toLowerCase().split(/\s+/);
   const results = products.filter(p => {
@@ -82,7 +86,7 @@ function search(params) {
           <button class="btn" type="submit">${icon('search',18)} Search</button>
         </div>
         <div class="shop-criteria">
-          <label>Type<select name="type">${optionsHTML(productTypes, type)}</select></label>
+          ${bothTypes ? `<label>Type<select name="type">${optionsHTML(productTypes, type)}</select></label>` : ''}
           <label>Category<select name="category">${optionsHTML({'':'All categories',...Object.fromEntries(categories.map(c => [c,c]))}, category)}</select></label>
           <label>Sort by<select name="sort">${optionsHTML(orderings, sort)}</select></label>
           <a href="#/search">Clear filters</a>
@@ -147,11 +151,26 @@ function empty(title, message) {
     </div></div></section>`;
 }
 
+function outOfStock() {
+  return `<section class="shop-paused wrap" aria-labelledby="stock-title">
+    <div class="shop-message">
+      <div class="eyebrow"><span class="spark" aria-hidden="true"></span>Shop</div>
+      <h1 id="stock-title">No products <em>in stock.</em></h1>
+      <p>We’re still taking custom orders. To get a quote, send us a sketch or describe the part you need.</p>
+      <div class="shop-actions">
+        <a class="btn" href="#/custom">Request a quote ${icon('arrow-right',18)}</a>
+        <a class="btn secondary" href="#/orders">Order help</a>
+      </div>
+    </div>
+    <img src="assets/art/shop.svg" alt="">
+  </section>`;
+}
 
 export function shop(route, params) {
+  if (!hasProducts) return outOfStock();
   if (route === 'search') return search(params);
   if (route === 'product') return product(item(params.get('id')),params);
-  return store(params.get('type') === 'stl');
+  return store(hasFiles && (!hasPrinted || params.get('type') === 'stl'));
 }
 
 function bindGallery() {

@@ -1,4 +1,36 @@
 /* Catalogue, search and product details. Checkout takes place on Etsy. */
+.shop-paused.wrap {
+  --inset: clamp(24px,4.7vw,68px);
+  max-width:1152px;
+  min-height:calc(100svh - var(--header-h) - 125px);
+  display:grid;
+  align-content:center;
+  grid-template-columns:minmax(0, 1.14fr) minmax(0, 1fr);
+  align-items:center;
+  gap:clamp(28px,5vw,70px);
+  padding-block:var(--inset);
+}
+.shop-message h1 {font-size:clamp(3.4rem,5.7vw,5.1rem);line-height:1.04;margin:18px 0 22px}
+.shop-message h1 em {display:block}
+.shop-message p {max-width:41ch;font-size:clamp(1rem,1.42vw,1.19rem)}
+.shop-actions {display:flex;gap:14px;flex-wrap:wrap;margin-top:30px}
+.shop-paused img {width:100%;max-height:440px;object-fit:contain}
+@media(max-width:920px) {
+  .shop-actions {gap:10px}
+  .shop-actions .btn {padding-inline:18px;min-height:46px;font-size:.9rem}
+}
+@media(max-width:730px) {
+  .shop-paused.wrap {grid-template-columns:1fr;text-align:center;gap:24px;padding-block:30px 36px}
+  .shop-message h1 {font-size:clamp(2.55rem,10vw,3.6rem);margin:12px 0 16px}
+  .shop-message p {max-width:34ch;margin:auto}
+  .shop-message .eyebrow,.shop-actions {justify-content:center}
+  .shop-actions {margin-top:20px}
+  .shop-paused img {width:min(68%,260px);max-height:28svh;margin:auto}
+}
+@media(max-width:365px) {
+  .shop-actions .btn {padding-inline:12px;font-size:.83rem}
+}
+
 .shop-view {
   --accent: var(--purple);
   --subtle: #efeaff;

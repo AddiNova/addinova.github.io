@@ -1,21 +1,18 @@
-# AddiNova website preview
+# AddiNova website
 
-This is the review branch for the responsive AddiNova site. Changes here update the separate [Cloudflare preview](https://addinova-preview.corporate-5df.workers.dev/). The live website remains on its original branch and domain.
+This branch holds the website source, including the full catalogue and photos. The [Cloudflare preview](https://addinova-preview.corporate-5df.workers.dev/) follows `update/responsive-storefront`. The [Shop preview](https://addinova-preview.corporate-5df.workers.dev/#/shop) shows only the items enabled for the next release.
 
-## Try it
+## Show or hide a product
 
-1. Open [Shop](https://addinova-preview.corporate-5df.workers.dev/#/shop) and switch between printed products and STL downloads. Search or filter, open a product, and select any thumbnail.
-2. **Buy on Etsy** opens that exact listing in a new tab. Check the listing and close it to return. These are real Etsy listings. You can review the website without placing an order.
-3. **Order help** links to Etsy purchases for tracking, downloads, reviews and return enquiries.
-4. Open [Custom order](https://addinova-preview.corporate-5df.workers.dev/#/custom). Try a description or choose a file, add details, then review the message. Opening an email draft does not send it. Attach files manually in the email app. No online payment is available for quotes.
+1. Open [stock.json](storefront/stock.json) in the source branch. The names ending in `-stl` are downloads. Other names are printed products.
+2. To show one product, change its `false` to `true`. To hide it, change it back to `false`. Leave quotation marks, commas and all other items unchanged.
+3. Save to the source branch. Check the preview, including the photos, price and the individual Etsy listing, before preparing a new release.
 
-## Maintain the catalogue
+All switches start off. An empty shop keeps custom quote requests and order help available. When the first item is enabled, search, filters and the relevant collection appear automatically. Changing these switches has no effect on Etsy itself. [Catalogue and quote details](storefront/PAYMENTS.md)
 
-[Product names, photos, prices and Etsy listing links](storefront/public/catalog.js) are maintained in this branch. Prices are in Canadian cents. Update the catalogue when an Etsy listing changes. There is no automatic inventory or price sync. See [the storefront notes](storefront/PAYMENTS.md).
+## Preview and release
 
-## Preview development
-
-Use Node.js 24 and run the following in the repository root.
+Run in the repository root with Node.js 24.
 
 ```sh
 cd storefront
@@ -24,6 +21,8 @@ npm test
 npm run dev
 ```
 
-The Cloudflare Worker serves public assets and rejects retired payment requests. It has no custom domain and requires no payment keys. The preview asks search engines not to index it. Anyone with its address can still visit it.
+The preview Worker runs the build automatically. Its output is `storefront/dist`. The preview asks search engines to skip it. Anyone with the address can still visit it.
 
-Keep changes on this branch until the site owner approves launch. Do not merge or change DNS as part of preview testing.
+For a release, run `npm run build:live` from the storefront directory. This builds `storefront/dist-live` locally without deploying it. Only the selected products and their photos are included. The production build keeps the existing custom domain and omits the preview indexing restriction.
+
+The `release/addinova-website` branch stages the production files at the repository root for review. To refresh it, start from current `main`, copy the contents of the fresh production build to the root, remove any previously published product photos that are no longer in the build and check the changes. Keep the existing domain and unrelated files intact. Verify the staged site against the preview. Only release to `main` with the owner's launch approval. The source branch itself is not the site to publish.

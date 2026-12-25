@@ -1,22 +1,23 @@
-# Etsy storefront and custom quote requests
+# Product availability and quote requests
 
-## Where sales happen
+## Inventory
 
-The five printed products and six digital files each link to a specific AddiNovaTech listing. Etsy handles available variations, quantity, delivery, tax, the final price and payment. Use the individual Etsy listing for the current return policy. The on-site Order help page directs customers to their Etsy purchase history or the custom quote email.
+The source catalogue contains five printed products and six digital files. [stock.json](stock.json) controls what to include on AddiNova. A product is included only when its exact ID is set to `true`. A missing entry stays hidden, and the build rejects misspelled IDs and values other than true or false. Inventory and prices do not sync with Etsy.
 
-## How to change a listing
+A build writes a filtered catalogue and only its matching gallery photos. With no stock, the shop, product search and old product links all show the same availability notice. The product finder and storefront links return when stock is enabled. Past customers can always access their Etsy purchases from Order help.
 
-1. Copy the public Etsy listing address, not a seller dashboard link.
-2. In [catalog.js](public/catalog.js), find the item by its name. Keep the existing product ID so saved links still work.
-3. Update the Etsy link, price and relevant descriptions or photos. Use Canadian cents, such as 2495 for CA$24.95. The options in the file are search terms. Customers choose the actual options on Etsy.
-4. Check both the preview and the Etsy page. If a listing number changes, update [the listing checks](tests/catalogue.test.js) and run the tests before publishing a preview.
+The GitHub repository is public. Keeping a product off the site does not make the source data private or deactivate the listing on Etsy.
+
+## Maintain a listing
+
+1. Find the item in [catalog.js](catalog.js). Keep its ID stable so saved links work again when restocked.
+2. Check the public Etsy listing, price, descriptions and photos. Use Canadian cents, such as 2495 for CA$24.95. Options in the file are search terms. Customers choose their actual options on Etsy.
+3. When a listing number changes, update [the listing checks](tests/catalogue.test.js). Run the tests, enable the item and confirm it in the preview before preparing a release.
+
+Etsy handles choices, quantity, delivery, tax, the final price, payment and the return policy for each listing.
 
 ## Custom work
 
-The form builds a request on the visitor’s device. Customers can review, revise, copy or open the email in their own email app. Files must be attached in that app. No message, file, order or payment is submitted to this website.
+Visitors can review, revise or copy a request and open it in their email app. They attach any files and send the message there. The site never submits their request or processes a payment.
 
-## Former payment preview
-
-The prior Stripe sandbox is preserved in Git history at commit d0213648ac230a092f14385915a292ecad38f039. The current preview has no Stripe integration, on-site cart, tax calculator or database binding. Old checkout requests return HTTP 410 and the old configuration URL reports payments off. Previously configured test variables do not enable payments. No external Stripe dashboard settings are required for this version.
-
-The preview is separate from the live site. Launch is a separate decision.
+The preview Worker rejects retired payment requests. Its configuration endpoint reports payments off. The static production files contain no payment service, on-site cart, tax calculator or database connection.

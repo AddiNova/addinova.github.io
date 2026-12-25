@@ -108,6 +108,7 @@ h1 em,h2 em{color:var(--purple)}
 }
 @media(max-width:710px){
  .routes{grid-template-columns:1fr}.head-actions .head-quote{display:none}
+ .head-actions .head-quote:only-child{display:inline-flex;min-height:40px;margin:0 10px 0 0;padding:10px 14px;font-size:13px}
  .head-actions{margin-right:-10px}.head-logo{gap:7px;font-size:25px}.head-logo img{width:32px}
  .home-hero{gap:6px;min-height:clamp(112px,32vw,180px)}
  .home-hero>img{width:46%;height:auto}
